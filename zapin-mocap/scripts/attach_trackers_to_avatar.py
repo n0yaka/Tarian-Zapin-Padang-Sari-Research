@@ -71,6 +71,8 @@ HIP_TILT = 1.0                      # 1 = hips copy the hip tracker's full tilt;
                                     # upright and only turn. Lower it if the upper body rocks too much.
 HIP_DROP = 0.05                     # metres; lowers the hips a little so the knees have slack
                                     # (raise it by 0.02 at a time if legs are reported over-stretched)
+ELBOW_FROM_CONTROLLER = 0.39        # metres, elbow to middle of the controller grip (D01 measured 0.39;
+                                    # 0.30 is a typical value if the dancer wasn't measured)
 BAKE = False                        # True = bake to keyframes and remove the constraints
 # =====================================================================
 
@@ -163,9 +165,8 @@ def attach_upper_body(arm, pb, quest, coll, scene):
         far = sorted(seen[s], key=lambda x: x[0])[int(0.85 * len(seen[s])):]
         fwd = sum((u for _, u in far), Vector()).normalized()
         res[f"forearm_spread_{s}"] = sorted(math.degrees(u.angle(fwd)) for _, u in far)[len(far) // 2]
-        # shortcut: 0.30 m is a typical controller-to-elbow length, not measured; it sets where the upper arm aims
-        el = new_empty(f"Target_Elbow_{s}", coll, 0.04)
-        el.parent, el.location = quest[s], -0.30 * fwd
+        el = new_empty(f"Target_Elbow_{s}", coll, 0.04)    # sets where the upper arm aims
+        el.parent, el.location = quest[s], -ELBOW_FROM_CONTROLLER * fwd
         aim = new_empty(f"Target_ForearmAim_{s}", coll, 0.02)
         aim.parent, aim.location = quest[s], 10.0 * fwd     # far out along the forearm: aiming at it = its direction
         for key, tgt in ((f"upper_arm_{s}", el), (f"forearm_{s}", aim)):
@@ -230,10 +231,19 @@ def main():
     coll = trk["hip"].users_collection[0]
     pb = {k: arm.pose.bones[v] for k, v in BONES.items()}
 
-    # --- clean up a previous run ---
+    # --- clean up a previous run; switch off the avatar's own constraints on the bones we drive ---
     for b in pb.values():
         for c in [c for c in b.constraints if c.name.startswith(TAG)]:
             b.constraints.remove(c)
+        for c in b.constraints:
+            if not c.mute:
+                c.mute = True       # e.g. BASEmodel's own leg IK would fight ours
+                print(f"Switched off the avatar's own constraint '{c.name}' on {b.name}")
+            # its IK handle bone (BASEmodel: hellikk) now stands still; if it deforms the mesh, the foot tears
+            handle = getattr(c, "target", None) == arm and arm.data.bones.get(getattr(c, "subtarget", ""))
+            if handle and handle.use_deform:
+                handle.use_deform = False
+                print(f"  ...and stopped its handle bone {handle.name} from deforming the mesh")
     for o in list(bpy.data.objects):
         if o.name.startswith(("Target_", "Pole_")) and o.type == "EMPTY":
             bpy.data.objects.remove(o, do_unlink=True)

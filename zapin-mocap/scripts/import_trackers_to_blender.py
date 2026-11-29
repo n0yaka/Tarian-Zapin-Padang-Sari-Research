@@ -37,32 +37,33 @@ import os
 from mathutils import Vector, Quaternion, Matrix
 
 # ============================== SETTINGS ==============================
-CSV_PATH = r"C:\Users\radin\OneDrive\Desktop\Research Zapin\zapin-mocap\scripts\recordings\mocap_20261117_210455.csv"
+CSV_PATH = "//zapin-mocap/scripts/recordings/mocap_20261126_141355.csv"   # "//" = folder of the .blend file
 
 FPS = 60                      # frame rate for the animation
 
 # Which tracker was worn where. CHECK THIS FOR EVERY TAKE: the trackers get swapped around.
 #   Oct 2026 takes:            waist 01032, left ankle 00986, right ankle 00213
 #   mocap_20261117_210455:     waist 00986, left ankle 01032, right ankle 00213
-# (worked out from the data: tracker heights, and which ankle is on the left controller's side)
-HIP_SERIAL = "67-BH3N00986"
-ANKLE_SERIALS = ["67-BH3N01032", "67-BH3N00213"]
+#   mocap_20261126_141355:     waist 00213, left ankle 01032, right ankle 00986
+# (worked out from the data: tracker heights, and which ankle is on the headset wearer's left)
+HIP_SERIAL = "67-BH3N00213"
+ANKLE_SERIALS = ["67-BH3N01032", "67-BH3N00986"]
 
 # Once you've checked which ankle tracker is which (lift your left foot while
 # tracker_positions.py runs), fill these in. Then the markers get L/R names and
 # the dancer is turned to face Blender's front view automatically.
 LEFT_ANKLE_SERIAL = "67-BH3N01032"
-RIGHT_ANKLE_SERIAL = "67-BH3N00213"
+RIGHT_ANKLE_SERIAL = "67-BH3N00986"
 
 # Seconds (start, end) where the dancer stands still, upright, looking ahead.
 # None = the last 2 s of segment 0. Set it when segment 0 isn't a standing pose
-# (in mocap_20261117_210455 the dancer is still sitting down then).
-CALIBRATE_WINDOW_S = (33.5, 35.5)
+# (mocap_20261117_210455 needed (33.5, 35.5): the dancer is still sitting down in segment 0).
+CALIBRATE_WINDOW_S = None
 
 # Quest devices in takes from mocap_recorder.py: CSV role -> marker name. Takes without them still work.
 QUEST_ROLES = {"hmd": "Quest_Head", "left_controller": "Quest_Hand_L", "right_controller": "Quest_Hand_R"}
 
-ANKLE_TRACKER_HEIGHT = 0.10   # metres from the floor to the middle of an ankle tracker when standing
+ANKLE_TRACKER_HEIGHT = 0.13   # metres from the floor to the middle of an ankle tracker when standing (D01: 0.13)
 SMOOTH = True                 # remove the short jolts at foot landings
 SMOOTH_WINDOW = 5             # samples (5 = about 55 ms); must be an odd number
 # =====================================================================

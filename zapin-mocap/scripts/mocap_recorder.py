@@ -23,6 +23,9 @@ HOW TO USE
   py mocap_recorder.py combo_test_1 --hz 72        (change how often it samples)
   py mocap_recorder.py combo_test_1 --no-hands     (leave out Quest hand tracking)
 
+  After it lists the devices, it waits:
+    SPACE   = start recording (the clock and segment 0 begin here)
+
   While recording:
     M       = start a new segment (e.g. 0 = standing still, 1 = moving, 2 = still again)
     Ctrl+C  = stop and save
@@ -238,10 +241,33 @@ def main():
         print("  (no VIVE trackers found - is VIVE Hub running?)")
     print(f"Saving to: {out_path}")
     print("Note: Quest and VIVE positions are in different spaces and do not line up.")
-    if msvcrt:
-        print("Press M to start a new segment, Ctrl+C to stop.\n")
-    else:
-        print("Ctrl+C to stop. (M key segments only work on Windows.)\n")
+
+    # Wait for the start key, so the take doesn't begin the moment the script runs.
+    try:
+        if msvcrt:
+            print("\nPress SPACE to start recording (Ctrl+C to quit).")
+            key = ""
+            while key != " ":
+                key = msvcrt.getwch()
+                if key == "\x03":  # getwch returns Ctrl+C as a character instead of raising
+                    raise KeyboardInterrupt
+        else:
+            input("\nPress Enter to start recording (Ctrl+C to quit).")
+    except KeyboardInterrupt:
+        print("\nQuit before recording. Nothing saved.")
+        openvr.shutdown()
+        return
+
+    # Re-check: something may have connected (or gone) while waiting for SPACE.
+    rescanned = find_devices(vr_system, include_hands=not args.no_hands)
+    if rescanned != devices:
+        devices = rescanned
+        print("Device list changed while waiting. Now recording:")
+        for serial, role, system in devices.values():
+            print(f"  {system:<6} {role:<20} {serial}")
+
+    print("Recording. Press M to start a new segment, Ctrl+C to stop.\n" if msvcrt
+          else "Recording. Ctrl+C to stop. (M key segments only work on Windows.)\n")
 
     stats = {idx: new_stats() for idx in devices}
 

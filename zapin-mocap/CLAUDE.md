@@ -1,7 +1,11 @@
 # Zapin Padang Sari VR: motion capture pipeline
 
-Context file for Claude Code. Summarises a Claude chat from 19 Oct to 2 Nov 2026 about setting up
-VIVE Ultimate Trackers, testing them, and getting the motion into Blender. Last updated 2 Nov 2026.
+Context file for Claude Code. Started from a Claude chat (19 Oct to 2 Nov 2026) about setting up VIVE
+Ultimate Trackers, testing them, and getting the motion into Blender. Brought up to date with the November
+scripts and recordings. Last updated 26 Nov 2026.
+
+Companion file: `QUEST_ON_ZENBOOK.md` has the details of the Quest 3S setup through ALVR and the controller
+tests (11–13 Nov). Where the two files differ, this one is newer.
 
 ## How to work with me
 
@@ -18,9 +22,13 @@ VIVE Ultimate Trackers, testing them, and getting the motion into Blender. Last 
 - Final year project (Computer Science, Multimedia Computing, Universiti Malaya): a VR app for
   learning Zapin Padang Sari, a Malay folk dance from Batu Pahat, Johor.
 - Target: a standalone app on **Meta Quest 3S** (older notes say Quest 3; this project uses the 3S).
-- Motion capture plan: record an expert dancer with 3 VIVE Ultimate Trackers, put the motion on a 3D
-  avatar in Blender, then use it in the VR app. **The trackers are for recording only**; app users won't
-  wear them.
+- Motion capture plan: record an expert dancer, put the motion on a 3D avatar in Blender, then use it in the
+  VR app. **The trackers are for recording only**; app users won't wear them.
+- What records which body part (decided 25 Nov 2026):
+  - waist and both ankles: 3 VIVE Ultimate Trackers
+  - head: Quest 3S headset, worn by the dancer
+  - arms: Quest controllers, held by the dancer. **No elbow trackers**, so elbows are estimated.
+  - fingers: not captured
 - From the dance expert (Dr Khairi):
   - Zapin is taught feet first, then hands, then the full ragam. Padang Sari has four ragam.
   - Hands are the hardest part to capture; even his professional motion capture made the hands look stiff.
@@ -36,11 +44,33 @@ VIVE Ultimate Trackers, testing them, and getting the motion into Blender. Last 
 | Headset | Meta Quest 3S |
 | Trackers | 3 × VIVE Ultimate Tracker + 1 VIVE Wireless Dongle (one dongle takes up to 5 trackers) |
 
-| Tracker serial | Worn on | Notes |
-|---|---|---|
-| 67-BH3N01032 | Waist (hip) | Tilts a lot while dancing; see test results |
-| 67-BH3N00213 | Ankle | Left/right **not confirmed yet** |
-| 67-BH3N00986 | Ankle | Left/right **not confirmed yet** |
+### Which tracker is worn where
+
+**Not fixed. Check it for every take.** The serial on each body part has changed between sessions, and
+left/right has never been confirmed by a foot-lift test.
+
+| Take | Waist | Left ankle | Right ankle | How sure |
+|---|---|---|---|---|
+| 26 Oct (all 3) | …01032 | …00986 or …00213 | the other one | Waist: sure (about 0.7 m higher than the others). Left/right: **unknown** |
+| 16 Nov `take_20261116_144038` | …01032 | unknown | unknown | Waist: sure, from height |
+| 17 Nov `mocap_20261117_210455` | …00986 | …01032 | …00213 | Waist: sure, from height. Left/right: **likely, not confirmed** |
+| 26 Nov `mocap_20261126_141355` | …00213 | …01032 | …00986 | Waist: sure, from height. Left/right: **likely** (…01032 on the headset wearer's left in 99.9% of frames), not confirmed by a foot lift |
+
+(Full serials: 67-BH3N01032, 67-BH3N00213, 67-BH3N00986.)
+
+- **October left/right:** two guesses contradict each other. `import_trackers_to_blender.py` says …00986 is
+  left; an earlier note here said …00213 is left *if* the waist tracker was worn on the front. No controllers
+  were recorded, so this can't be checked against them.
+- **17 Nov left/right:** …01032 was on the headset wearer's left in 97.8% of standing frames (median 27 cm
+  apart). This uses the estimated Quest–VIVE line-up, so it's strong evidence but not a confirmation.
+- **Do the serial numbers change?** Not known. The recordings can't tell "the trackers were swapped" from
+  "the numbers moved". A serial normally stays with its device, so a swap is more likely.
+- **Planned: stickers on the trackers.** When adding them, also settle the question above:
+  1. Run `tracker_positions.py` and lift one tracker at a time. Write the serial that moves on its sticker.
+  2. Add the body place too (WAIST, L ANKLE, R ANKLE).
+  3. Restart the trackers, VIVE Hub and SteamVR, then repeat step 1. If each sticker still matches, the
+     numbers are fixed. Repeat after re-pairing.
+  4. Until this is done, do the foot-lift test before every take.
 
 Waist plus both ankles is HTC's recommended placement for three trackers.
 
@@ -51,13 +81,19 @@ Waist plus both ankles is HTC's recommended placement for three trackers.
 | VIVE Hub, pairing, room map | ✅ Works | ✅ |
 | SteamVR with trackers, no headset (null driver) | ✅ Works | Should work (not tried) |
 | Recording trackers with Python (x64 Python) | ✅ 90 Hz, no gaps over 30 ms | Not tried |
-| Quest 3S as a PC VR headset (Meta Horizon Link) | ❌ Link doesn't support Snapdragon | ✅ |
-| Quest controllers in SteamVR | ❌ Needs Link; Steam Link / Virtual Desktop on Snapdragon unconfirmed | ✅ Via Link + VIVE Space Calibrator |
+| Quest 3S as a SteamVR headset | ✅ **ALVR over USB**, software encoding on, software decoder off | ✅ Meta Horizon Link |
+| Quest controllers in SteamVR | ✅ Through ALVR | ✅ Via Link + VIVE Space Calibrator |
+| Trackers + headset + controllers in one recording | Done once (17 Nov), with pauses; see test results. Computer not written down, probably this one | Not recorded |
+| Meta Horizon Link | ❌ Doesn't support Snapdragon | ✅ |
+| Steam Link | ❌ Refused to connect | Not tried |
+| Virtual Desktop | Not tried (paid; Snapdragon support unconfirmed) | Not tried |
 | Mixed Reality Link (Windows desktop inside the headset) | ✅ Virtual monitors only, no PC VR | |
-| Sending Unity builds to the Quest over USB (ADB) | Untested; the Oculus ADB driver on ARM is the unknown | ✅ |
+| ADB to the Quest over USB | ✅ Works. Sending a Unity build: not tried | ✅ |
 
-Main advantage of the Zenbook: it can record the trackers **without the headset**, so the setup can travel
-to the dance studio.
+- Main advantage of the Zenbook: it can record the trackers **without the headset**, so the tracker-only
+  setup can travel to the dance studio.
+- **The two modes need different SteamVR settings:** null driver on for tracker-only, off for the Quest.
+- The documented ALVR setup uses a USB cable, which ties the dancer to the laptop. No Wi-Fi test is recorded.
 
 ## Zenbook setup (done)
 
@@ -71,10 +107,10 @@ Manage > Browse local files).
   `"requireHmd": false,` `"forcedDriver": "null",` `"activateMultipleDrivers": true,`
 - Recommended: SteamVR Settings > Video > Show Advanced Settings > "Pause VR when headset is idle" = Off.
 - When it works, the status window shows "Standing by" plus the tracker icons.
-- SteamVR updates can overwrite these edits. Restore the backups before using a real headset with SteamVR
-  on this laptop.
+- SteamVR updates can overwrite these edits (found reset on 11–12 Nov). Restore the backups before using
+  the Quest with SteamVR on this laptop, and re-apply the edits for tracker-only recording.
 - "Game already running" when launching means a stuck SteamVR process. Press Stop in Steam, or end every
-  `vr*.exe` in Task Manager > Details.
+  `vr*.exe` in Task Manager > Details, or run `scripts\reset_steamvr.ps1`.
 
 ### Python on Windows on ARM
 
@@ -110,22 +146,67 @@ Manage > Browse local files).
 
 ## Folder layout
 
+`zapin-mocap/` sits inside the repo `Tarian-Zapin-Padang-Sari-Research/`.
+
 ```
-CLAUDE.md
-scripts/
-  tracker_positions.py           live position readout (quick checks)
-  tracker_recorder.py            records trackers to CSV
-  import_trackers_to_blender.py  CSV -> animated markers in Blender
-  attach_trackers_to_avatar.py   markers -> avatar skeleton, optional bake
-results/
-  fig1_return_to_start_error.png
-  fig2_height_and_jolts.png
-  tracker_test_summary_2026-10-26.csv
-  take2_stick_preview.gif
+Tarian-Zapin-Padang-Sari-Research/
+  *.blend                          avatar files (stored with Git LFS); see below
+  recordings/                      October takes (trackers only)
+  zapin-mocap/
+    CLAUDE.md
+    QUEST_ON_ZENBOOK.md            Quest 3S through ALVR, controller tests
+    scripts/
+      tracker_positions.py           live position readout (quick checks)
+      tracker_recorder.py            records trackers to CSV
+      controller_recorder.py         records headset, controllers and hands to CSV
+      mocap_recorder.py              records everything together to one CSV (use this one)
+      reset_steamvr.ps1              clears a stuck SteamVR session
+      import_trackers_to_blender.py  CSV -> animated markers in Blender
+      fit_avatar_to_dancer.py        reshapes BASEmodel to one dancer's body
+      attach_trackers_to_avatar.py   markers -> avatar skeleton, optional bake
+      recordings/                    November takes
+    private/                       git-ignored: dancer measurements and the code-to-name key
+    results/                         October test figures, summary CSV, preview GIF
 ```
 
-The raw takes are on the Zenbook in `recordings/` next to the recorder:
-`take_20261026_133335.csv`, `take_20261026_133453.csv`, `take_20261026_133624.csv`.
+| Recording | Contents |
+|---|---|
+| `take_20261026_133335`, `_133453`, `_133624` | Trackers only; the October accuracy tests |
+| `hand_test_1_20261112_133923` | Headset + controllers, worn |
+| `hand_test_1_20261113_122053` | Headset on a stand; unusable after about 10 s |
+| `take_20261116_144038` | Trackers only, 55 s; not analysed beyond the waist check and loss rate |
+| `mocap_20261117_210347` | 8 s, no controllers, all trackers at the same low height; not a dance take |
+| `mocap_20261117_210455` | Trackers + headset + controllers, 123.5 s |
+| `mocap_20261126_141355` | Trackers + headset + controllers, 142.7 s, dancer D01; **the main take now** (see "Combined take, 26 Nov") |
+
+| Blender files | Skeleton (opened read-only in Blender 5.2 on 25 Nov) |
+|---|---|
+| `BASEmodel.blend` | Plain skeleton called `Armature`; its bone names are the script's current settings. **4.83 m tall as saved.** The mocap files (`BASEmodel_take2_dance`, `BASEmodel_mocap_20261117_210455*`) have it scaled to about 1.70 m |
+| `BASEmodel_D01.blend` | BASEmodel reshaped to dancer D01 by `fit_avatar_to_dancer.py` (27 Nov): 1.78 m, at the origin, scale applied, Mirror modifier applied. Start every D01 take from this file |
+| `BASEmodel_mocap_20261126_141355.blend` | D01 avatar dancing the 26 Nov take, live constraints (re-run the attach script here to tweak) |
+| `BASEmodel_mocap_20261126_141355_baked.blend` | Same, baked to keyframes, constraints removed: the one to export as FBX |
+
+The old `AVATAR*.blend` files (skeleton `metarig`) were deleted on 26 Nov 2026. They are still in git history
+(commit 4df5bb2). Their bone names are still in a comment in `attach_trackers_to_avatar.py` (line 66).
+
+**Attach target: `BASEmodel`, reshaped per dancer** (`BASEmodel_D01.blend` for D01). The original's proportions
+at 1.70 m:
+
+| Bone | BASEmodel at 1.70 m |
+|---|---|
+| Thigh (`upperleg`) | 32 cm |
+| Shin (`lowerleg`) | 43 cm |
+| Upper arm (`upperarm`) | 33 cm |
+| Forearm (`lowerarm`) | 17 cm |
+| Hand (`hand`) | 4 cm |
+
+- BASEmodel's shin is longer than its thigh, and its forearm is half its upper arm. Real bodies are usually the
+  other way round for the legs. `fit_avatar_to_dancer.py` fixes this per dancer.
+- BASEmodel quirks the scripts now handle: its own IK on both shins (the attach script switches it off), and
+  its IK handle bones `hellikk.L/R` deform 77 foot vertices each (the attach script stops them deforming;
+  otherwise the feet tear when they move).
+- **Scale by limb, not by total height.** Evidence: the deleted AVATAR was also 1.70 m, but its legs were 14 cm
+  longer (thigh 48 cm, shin 41 cm).
 
 ## Scripts
 
@@ -133,6 +214,29 @@ The raw takes are on the Zenbook in `recordings/` next to the recorder:
 
 Prints each tracker's position about 10 times a second, plus how far it has moved since the script
 started. Use it for quick checks, like lifting the left foot to find out which ankle tracker is left.
+
+### mocap_recorder.py (use this for full takes)
+
+- Run: `py mocap_recorder.py <take_name> [--hz 90] [--seconds N] [--no-hands]`. It lists the devices, then
+  waits: **Space** starts recording (added 26 Nov 2026; `time_s` and `--seconds` count from that press). Same M
+  and Ctrl+C keys as `tracker_recorder.py` after that.
+- Records the headset, controllers, bare hands (when the controllers are put down) and VIVE trackers with
+  shared timestamps.
+- Same CSV columns as `tracker_recorder.py`, plus `role, system, glitch`.
+- `glitch` = 1 when a jump implies more than 6 m/s. A Quest position that hasn't changed for 0.25 s counts as
+  frozen in the summary, but isn't marked in the CSV.
+- The summary works out speed from positions, counts repeats, and averages the last 2 s of the first and last
+  segments for the return error.
+- **Known issues:**
+  - `TRACKER_PLACES` is fixed to the October placement, so the 17 Nov CSV calls …01032 "waist" although it was
+    on an ankle. **Trust the serial, not `role`, for VIVE trackers.**
+  - The 6 m/s limit only sees jumps over about 7 cm per sample, so it misses most October-style jolts. Ankle
+    speeds reached 4.7–7.3 m/s in October, so it could also flag fast real steps.
+- The Quest and VIVE positions are in **different spaces**. The import script lines them up afterwards.
+
+### controller_recorder.py
+
+Quest devices only (headset, controllers, hands). Details are in `QUEST_ON_ZENBOOK.md`.
 
 ### tracker_recorder.py
 
@@ -142,9 +246,9 @@ started. Use it for quick checks, like lifting the left foot to find out which a
 - CSV columns: `time_s, frame, segment, serial, connected, valid, status, x_m, y_m, z_m, qw, qx, qy, qz,
   vx_mps, vy_mps, vz_mps, speed_mps`. One row per tracker per frame. Positions are in metres in SteamVR
   axes (Y up); the quaternion is in w, x, y, z order.
-- **Known issues (to fix):**
-  - `status` was "OK" 100% of the time, even during visible glitches, so it's useless for spotting
-    problems. Detect glitches from the positions instead.
+- **Known issues (still in this script; `mocap_recorder.py` fixes the speed and start-to-end ones):**
+  - `status` stays "OK" during visible glitches, so it can't spot them. Detect glitches from the positions.
+    It does report full tracking loss (`OUT_OF_RANGE`, seen on 17 Nov).
   - The velocity columns lag the positions by about 55–65 ms and under-read peaks. The summary's
     "top speed" therefore reads too low: 2.7–4.8 m/s, versus 4.7–7.3 m/s from positions. Compute speed
     from positions.
@@ -156,14 +260,19 @@ started. Use it for quick checks, like lifting the left foot to find out which a
 
 ### import_trackers_to_blender.py
 
-Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on all three takes.
+Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on the three October takes. That was
+recorded before the Quest import was added.
 
 - **Settings:**
-  - `CSV_PATH`
+  - `CSV_PATH`: `//zapin-mocap/scripts/recordings/<take>.csv`, relative to the .blend file, so it works on any
+    computer as long as the .blend is in the repo root
   - `FPS` (60)
   - `HIP_SERIAL`, `ANKLE_SERIALS`
-  - `LEFT_ANKLE_SERIAL` / `RIGHT_ANKLE_SERIAL` (`None` until confirmed)
-  - `ANKLE_TRACKER_HEIGHT` (0.10 m)
+  - `LEFT_ANKLE_SERIAL` / `RIGHT_ANKLE_SERIAL`: set for the 26 Nov take (waist …00213, left …01032, right
+    …00986), **not confirmed**. Change all four for other takes.
+  - `CALIBRATE_WINDOW_S`: seconds where the dancer stands still. `None` (now) = the last 2 s of segment 0;
+    the 17 Nov take needed (33.5, 35.5).
+  - `ANKLE_TRACKER_HEIGHT` (0.13 m, D01's measured value)
   - `SMOOTH` (5-sample median filter, removes the landing jolts)
 - **What it does:**
   - Drops repeated frames, optionally smooths, then resamples to `FPS` (linear for position, slerp for
@@ -174,19 +283,48 @@ Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on all thr
     the origin, and the dancer facing −Y once left/right is known.
   - `Mocap_Align` sits under `Mocap_Root`, which is at the origin; move, rotate or scale it to fit the
     avatar.
-  - Adds timeline markers: `calibrate`, `dance start`, `dance end`.
+  - Takes from `mocap_recorder.py`: also creates `Quest_Head` and `Quest_Hand_L/R` under `Quest_Align`.
+    `fit_quest` lines up the Quest and VIVE spaces by matching the headset's path to the waist tracker's path
+    while standing. **This is an estimate, not a calibration:** it assumes the head stays above the waist, so
+    leaning and bending add error. Median leftover on 17 Nov: 6.4 cm (re-checked 25 Nov outside Blender).
+    Fitting each half of the take separately changed the turn by about 4°.
+  - Skips rows marked invalid or glitch, then fills the gap with a straight line. Nothing warns you when a gap
+    is seconds long (the waist had several on 17 Nov).
+  - Adds timeline markers: `calibrate`, and `segment 1`, `segment 2`, … where M was pressed.
   - Importing a new take replaces the previous take's markers.
-- **Verified:** markers match the CSV to about 1 mm, and body distances are preserved.
+- **Verified (October takes):** markers match the CSV to about 1 mm, and body distances are preserved.
+
+### fit_avatar_to_dancer.py (added 27 Nov 2026)
+
+- Reshapes BASEmodel (skeleton **and** mesh) to one dancer. Run it on a copy saved in the repo root:
+  `blender -b BASEmodel_D01.blend --python zapin-mocap/scripts/fit_avatar_to_dancer.py`, then save.
+- Reads the lengths from `DANCER_FILE` (`//zapin-mocap/private/D01_bones.json`, git-ignored), so no
+  measurements are in the tracked script.
+- Steps:
+  1. Scales to the dancer's height, stands the avatar on the floor at the origin, applies the transforms.
+  2. Stretches the thighs, shins, upper arms and forearms along their length only, and the torso so hip joint
+     to base of neck matches. Scales the hands evenly, with the fingers, to the wrist-to-fingertip length.
+  3. Bakes that into the mesh and makes it the new rest pose.
+- It applies the mesh's Mirror and Armature modifiers, so it can't be undone in the saved file.
+- **Self-check:** prints target vs reached lengths and stops if a limb misses by more than 5 mm.
+- Head, neck, feet, shoulder spacing and hip spacing are left as BASEmodel has them.
+- **D01 result:** every limb within 1 mm; total height 1.78 m (target 1.79); hip 1.006 m; neck 1.457 m. Renders
+  showed no tearing at the joints.
 
 ### attach_trackers_to_avatar.py
 
 - **Settings:**
   - `ARMATURE_NAME`
-  - `BONES`: hips, plus thigh, shin and foot for each leg. Defaults are Mixamo names.
+  - `BONES`: hips, plus thigh, shin and foot for each leg, plus chest, head, upper arms, forearms and hands.
+    Set for `BASEmodel.blend` now.
+  - `SPINE_BONES` (2 for BASEmodel)
   - `FEET`: `"flat"` or `"follow"`
   - `HIP_TILT` (1.0)
   - `HIP_DROP` (0.05 m)
+  - `ELBOW_FROM_CONTROLLER` (0.39 m, D01 measured; 0.30 m was the old assumed value)
   - `BAKE`
+- Switches off the avatar's own constraints on the bones it drives, and stops their IK handle bones from
+  deforming the mesh. It prints what it switched off.
 - **Needs:**
   - the import already run, with left/right set
   - the avatar in its rest pose at the origin, on the floor, facing −Y
@@ -202,12 +340,19 @@ Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on all thr
     influence = `HIP_TILT`.
   - Shins: IK with chain length 2 and an automatic pole angle, targeting `Target_Foot`.
   - Feet: Copy Rotation from `Target_FootFlat` (flat) or `Target_Foot` (follow).
+- **Upper body (only when the take has the Quest devices):**
+  - Spine: IK, so the top of the chest follows the headset. Head: turns with the headset.
+  - Arms: the upper arm and forearm *point* the way the dancer's did. The hands don't land exactly on the
+    controllers, because the avatar's arms are a different length.
+  - Elbows: **estimated**, `ELBOW_FROM_CONTROLLER` back from the controller along the forearm direction.
+  - Hands: turn with the controllers; the forearm takes half of the twist. No fingers.
+  - Prints checks for the neck, forearm direction and wrist angles.
 - **Output:**
   - Prints the leg over-stretch percentage and the hip-tracker tilt, with advice.
   - `BAKE` uses `nla.bake` with visual keying and clears the constraints. It handles the Blender 4.x vs
     5.x difference in bone selection.
 - Works for plain skeletons (built by hand, or from Mixamo). **Not for Rigify control rigs.**
-- **Results on a stand-in skeleton:**
+- **Results on a stand-in skeleton (October takes, hips and legs only):**
   - Nothing jumps at the calibrate frame (when `HIP_DROP` is 0).
   - Feet sit on their targets: median 0 mm.
   - Knees bend forward 99.4–99.9% of the time.
@@ -220,8 +365,9 @@ Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on all thr
 - SteamVR/OpenVR: right-handed, +Y up, −Z forward. Blender: +Z up, and characters face −Y.
 - Conversion: rotate +90° about X, so (x, y, z) becomes (x, −z, y). For rotations,
   q_blender = qc · q · qc⁻¹, where qc is 90° about X.
-- Without a headset, the tracking map's origin and facing direction are arbitrary. In the tests, the
-  map's zero height was about 30–31 cm below the real floor.
+- The VIVE tracking map's origin, facing and zero height are arbitrary and change between sessions. Its zero
+  height was about 30 cm below the real floor in October, and roughly 0.9–1.0 m above it on 16–17 Nov. The
+  import script works the floor out from the ankle trackers, so never hard-code this.
 
 ## Test results (26 Oct 2026, Zenbook, 3 takes of about 60 s of semi-fast dancing)
 
@@ -247,7 +393,63 @@ Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on all thr
   - A tracker walked about 2 m out and back by hand returned within 0.6–0.7 cm.
   - In one fast-circles test, a tracker lost tracking and didn't return to zero.
 
+## Combined take, 17 Nov 2026 (`mocap_20261117_210455`)
+
+Trackers, headset and controllers together, 123.5 s. Checked from the CSV on 25 Nov. The computer wasn't written
+down; probably the Zenbook, as the device names match its ALVR takes.
+
+| Device | Tracked | Lost |
+|---|---|---|
+| Waist …00986 | 88.3% | 8.5–10.5, 55.7–57.7, 88.0–90.7 and 116.1–123.5 s, plus two short losses between 113.4 and 115.1 s |
+| Ankles …01032, …00213 | 100% | – |
+| Headset | 100% | – |
+| Controllers | about 94% | Only from 113.8 s on |
+
+- **The waist is the weak point.** Its first three losses sit within about 1 s of an M press (7.5, 55.8,
+  88.3 s). Possible cause, not confirmed: bending or sitting at the laptop covered its cameras.
+- Average rate 86.9 samples/s, with 48 gaps over 30 ms. All gaps over 100 ms are after 112 s (longest 1.2 s).
+- **Treat everything after about 112 s as unusable.** The controllers were off by 116 s, with SteamVR
+  showing bare hands instead.
+- "Tracked" means SteamVR called it valid. It doesn't prove a controller position was measured, not guessed.
+- No return-to-start figure and no comparison of the arms with video is recorded for this take.
+- 16 Nov, trackers only: …00986, then on an ankle, was tracked 94.4% of the time; the other two 100%. The
+  same serial lost tracking in both sessions, so check it (cameras, strap, battery). Two takes aren't proof
+  of a fault.
+
+## Combined take, 26 Nov 2026 (`mocap_20261126_141355`, dancer D01)
+
+Trackers, headset and controllers, 142.7 s, recorded with the Space-to-start recorder. Checked 27 Nov.
+
+| Device | Tracked | Notes |
+|---|---|---|
+| Waist …00213 | 99.5% | One loss, 39.9–40.7 s (`OUT_OF_RANGE`) |
+| Ankles …01032, …00986 | 100% | |
+| Headset | 100% | Height 1.59–1.71 m: standing the whole take |
+| Controllers | 100% / 99.8% | Right: 27 glitch rows flagged |
+
+- 90.0 samples/s, **no gaps over 30 ms**. Much cleaner than 17 Nov.
+- Segments (from the M presses): 0 = 0–5.3 s still (used to calibrate), 1 = 5.3–43 s mostly arms,
+  2 = 43–84 s, 3 = 84–102 s slow, 4 = 102–140 s fastest, 5 = 140–142.7 s. What each segment *is* (ragam,
+  feet-only practice) wasn't written down.
+- **Attach results on `BASEmodel_D01`:**
+  - Legs over-stretched in 0.9% of frames.
+  - Hip tracker tilt 90% under 10° (October: 17–27°, so the strap was better).
+  - Quest–VIVE line-up: 4.0 cm median.
+  - Top of spine vs headset: 0.9 cm median.
+  - Head pitch at the calibrate frame −3° (usual −2°).
+  - Forearm direction spread: 7° (left) and 13° (right).
+  - Wrists: 15° median, 90% under 48°.
+- Renders at frames 258, 3700 and 7300 look like plausible dancing.
+  - The elbows are estimated, and at frame 3700 one pokes out behind the body.
+  - **Not compared with video yet.**
+- No return-to-start figure: segment 0 is still, but the last segment isn't a still period.
+
 ## Recording protocol (for the real capture)
+
+- **Before every take:** foot-lift test to confirm waist, left and right, and write the serials down.
+- **Have someone else press M,** so the dancer doesn't go to the laptop mid-take.
+- Watch the live status for `LOST`, above all on the waist.
+- Leave the headset on and keep holding the controllers until recording stops.
 
 - Mark segments with M: standing still, dancing, standing still again.
 - Tape outlines for **both** feet, and film the feet with a phone at the start and end of every take.
@@ -260,24 +462,91 @@ Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on all thr
   question.
 - Check the "actual rate" in the recorder's summary (it should be about 90/s).
 
-## Arms and hands (deferred: "skip the hands for now")
+## Dancer measurements (before attaching to BASEmodel)
 
-| Option | Captures | Zenbook? | Main problem |
+**Workflow (decided 26 Nov 2026):** I will give the dancer's body measurements and the tracker positions
+**before** the motion is attached to `BASEmodel`.
+
+- **Filled-in values live in `zapin-mocap/private/`** (git-ignored, personal data): `D01_measurements.md`
+  for dancer D01 (taken 27 Nov 2026; several values are estimates, marked in the file), and `dancer_codes.md`
+  linking codes to names. Never copy names or measurements into tracked files.
+- **For Claude:** before running or changing `attach_trackers_to_avatar.py` on BASEmodel, read the dancer's
+  file in `private/`. If it's missing or incomplete, ask; don't attach with guessed values.
+- Measured values replace the assumed ones: `ELBOW_FROM_CONTROLLER` (was 0.30 m) and `ANKLE_TRACKER_HEIGHT`
+  (was 0.10 m; one value for both ankles, which was true for D01).
+- **Decided 27 Nov 2026: change BASEmodel's bones (and mesh) to the dancer's lengths**, with
+  `fit_avatar_to_dancer.py`. This keeps real step sizes and knee angles. Not chosen: scaling the motion to the
+  avatar, which changes step sizes.
+- D01's file has several **estimated** values (hip width, neck height, hand length, waist tracker and headset
+  heights). Hand length and neck height feed into `BASEmodel_D01`; re-measure them and re-run the fit.
+- The reshaped avatar's bone lengths are D01's body lengths, and `.blend` files are pushed to GitHub. Check
+  that the ethics approval allows this.
+- Body measurements are personal data: use a dancer code (not the name), and check the ethics approval.
+- My sources don't cover how to choose body landmarks. Find a biomechanics reference before citing them.
+
+### A. Body (once per dancer, barefoot, both sides, measured twice, to about 1 cm)
+
+| Priority | Measurement | Used for | Left | Right |
+|---|---|---|---|---|
+| 1 | Floor to hip joint (bony bump on the outer hip) | Pelvis height, leg reach | | |
+| 1 | Thigh: hip bump to outer knee | Knee position (IK) | | |
+| 1 | Shin: outer knee to outer ankle bone | Knee position (IK) | | |
+| 1 | Outer ankle bone to floor | Feet on the floor | | |
+| 2 | Front hip bone to front hip bone (one value) | Hip joint spacing | | |
+| 2 | Upper arm: shoulder tip to outer elbow | Arm shape | | |
+| 2 | Forearm: elbow to wrist | Arm shape | | |
+| 2 | Elbow to middle of the controller grip, holding it | Replaces the assumed 0.30 m | | |
+| 2 | Shoulder width, tip to tip (one value) | Arm spacing | | |
+| 3 | Total height; floor to base of neck | Checks, spine length | | |
+
+Dancer code: ____  Date: ____  Measured by: ____
+
+### B. Tracker positions (every session, at the start and again at the end)
+
+| Device (serial) | Centre to floor | Offset from the nearest joint (up / out / forward) | Where on the body, which way up |
 |---|---|---|---|
-| A. Quest controllers | Hand position and rotation, plus the head from the headset | No, desktop only | Dancer must wear the headset (it tracks the controllers); dropouts when hands leave its view (e.g. kopak squats); no fingers; two tracking systems to align |
-| B. 2 more Ultimate Trackers on the wrists | Forearm position and rotation | Yes | Cost; no wrist bend or fingers; cameras must stay clear of the sleeves |
-| C. Quest hand tracking | Fingers too | No, desktop only | Steam Link hand tracking is basic and per-app; fast moves and out-of-view hands drop out |
-| D. Photos and video, fingers animated by hand in Blender | Hand shapes | n/a | Manual work, but it matches Dr Khairi's photo-per-movement practice |
+| Waist (…____) | | from the hip joint: | front / lower back |
+| Left ankle (…____) | | from the outer ankle bone: | |
+| Right ankle (…____) | | from the outer ankle bone: | |
+| Headset | middle of headset: | to base of neck: | |
 
-Suggested so far: **B for the arms plus D for the hands**. Not decided yet.
+- Take front, side and back photos with a ruler in view.
+- If the start and end values differ by more than about 1 cm, a strap slipped during the session.
+- **Calibrate pose for every take:** stand still for 5 s in BASEmodel's rest pose (upright, looking ahead, feet
+  placed the same way), then hold a T-pose for 5 s. The attach script fixes every tracker-to-bone offset at
+  the calibrate frame.
 
+## Arms and hands
+
+**Decided (25 Nov 2026): Quest controllers for the arms, with no elbow trackers.** Fingers are still undecided.
+
+| Consequence of this choice | What to do about it |
+|---|---|
+| The dancer must wear the headset (it tracks the controllers), so no songkok and a changed view | Check that Dr Khairi and the dancer accept it |
+| Elbows are estimated from the controller's direction and an assumed 0.30 m | Measure the dancer's forearm; compare elbows with phone video; report it as a limitation |
+| Hands out of the headset's view may be guessed but still reported as "OK" (e.g. kopak squats) | Run the out-of-view test in `QUEST_ON_ZENBOOK.md` **before** the real capture |
+| Holding a controller blocks natural hand shapes | Photos and video, with fingers animated by hand in Blender |
+| Two tracking systems, lined up only by estimate | Do a proper calibration, or measure the line-up error |
+| USB cable between headset and laptop | Test ALVR over Wi-Fi, or manage the cable safely |
+
+Options not chosen:
+
+| Option | Why it could still matter |
+|---|---|
+| 2 more Ultimate Trackers on the wrists | Same tracking system as the legs and no headset needed; `QUEST_ON_ZENBOOK.md` preferred this after the stand test. Costs money; still no wrist bend or fingers |
+| Quest hand tracking | Captures fingers, but loses fast or out-of-view hands; can't run while holding controllers |
+
+- Fingers: suggested option is photos and video, animated by hand in Blender. It matches Dr Khairi's
+  photo-per-movement practice.
 - Ask Dr Khairi whether hand shapes and finger positions matter in Padang Sari.
-- Ask the supervisor about budget for 2 more trackers.
 
-## Limitations of 3-tracker capture
+## Limitations of the capture
 
-- Only the pelvis and ankles are measured. The knees come from IK (estimated). The spine, head, arms and
-  hands aren't captured.
+- Tracked: pelvis, ankles, head and the two controllers. **Estimated:** knees, spine bend and elbows. Not
+  captured: fingers.
+- Quest and VIVE data are lined up by an estimate (see `fit_quest`).
+- No usable arm-accuracy figure yet: the first controller take's return error wasn't usable (see
+  `QUEST_ON_ZENBOOK.md`), and the October results cover the trackers only.
 - Foot tilt (heel lifts, pointed toes) isn't measured, because the tracker sits above the ankle joint.
 - Precision reference: about 5 mm on average (Kulozik & Jarrassé, 2024).
 - The avatar animation needs an expert check. Rizhan et al. (2025) found experts rated raw motion
@@ -285,17 +554,23 @@ Suggested so far: **B for the arms plus D for the hands**. Not decided yet.
 
 ## Open items / next steps
 
-1. Confirm which ankle tracker is left (foot-lift test with `tracker_positions.py`). Data cross-check: if
-   the hip tracker was worn on the front of the waist, …00213 is the left ankle.
-2. Confirm the avatar's rig type and bone names, then run the attach script on the real avatar.
-3. Do the floor-reference test to settle the take 3 question.
-4. Do the ankle test properly: outlines for both feet, phone video, 3–5 repeats.
-5. Fix the `tracker_recorder.py` summary: speed from positions, segment-averaged start-to-end, drop
-   repeats, glitch detection from positions.
-6. Decide where the real recording happens: at the studio in Batu Pahat with the Zenbook, or with the
-   dancer at the desktop.
-7. Make the arms/hands decision (see above).
-8. Export the baked animation as FBX for Unity (the Quest app).
+1. Put stickers on the trackers and check whether the serials stay the same (steps under Hardware).
+2. Confirm left/right with the foot-lift test. Nothing so far is confirmed.
+3. Find out why the waist tracker loses tracking, then record a clean combined take.
+4. Run the controller test with hands out of view, and compare the elbows with video.
+5. Do the floor-reference test to settle the take 3 question.
+6. Do the ankle test properly: outlines for both feet, phone video, 3–5 repeats.
+7. Script fixes:
+   - `mocap_recorder.py`: set the tracker places per session instead of the fixed `TRACKER_PLACES`
+   - `import_trackers_to_blender.py`: a warning for long gaps (`CSV_PATH` fixed 27 Nov)
+   - `tracker_recorder.py`: the old summary, if it's still used
+8. D01: replace the estimated measurements with real ones (see `private/D01_measurements.md`), then re-run the
+   fit and attach. Whether BASEmodel is also the *final* avatar for the app isn't recorded.
+9. Compare the 26 Nov avatar animation with phone video of the take, above all the elbows.
+10. Decide where the real recording happens: at the studio in Batu Pahat with the Zenbook, or with the
+    dancer at the desktop.
+11. Decide about the fingers (see Arms and hands).
+12. Export the baked animation as FBX for Unity (the Quest app).
 
 ## References
 

@@ -2,3 +2,5 @@
 *.blend2
 *.blend@
 __pycache__/
+# dancer measurements and names (personal data)
+zapin-mocap/private/
