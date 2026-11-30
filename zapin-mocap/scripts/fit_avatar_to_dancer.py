@@ -26,7 +26,7 @@ import bpy
 from mathutils import Matrix, Vector
 
 # ============================== SETTINGS ==============================
-DANCER_FILE = "//zapin-mocap/private/D01_bones.json"   # "//" = folder of the .blend file
+DANCER_FILE = "//zapin-mocap/private/D02_bones_estimated.json"   # "//" = folder of the .blend file (D01: D01_bones.json)
 ARMATURE_NAME = "Armature"
 LIMBS = {                          # measurement -> bones stretched along their length (BASEmodel's names)
     "thigh": ["upperleg.L", "upperleg.R"],
