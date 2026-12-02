@@ -2,7 +2,7 @@
 
 Context file for Claude Code. Started from a Claude chat (19 Oct to 2 Nov 2026) about setting up VIVE
 Ultimate Trackers, testing them, and getting the motion into Blender. Brought up to date with the November
-scripts and recordings. Last updated 26 Nov 2026.
+scripts and recordings. Last updated 3 Dec 2026 (on the desktop).
 
 Companion file: `QUEST_ON_ZENBOOK.md` has the details of the Quest 3S setup through ALVR and the controller
 tests (11–13 Nov). Where the two files differ, this one is newer.
@@ -29,6 +29,9 @@ tests (11–13 Nov). Where the two files differ, this one is newer.
   - head: Quest 3S headset, worn by the dancer
   - arms: Quest controllers, held by the dancer. **No elbow trackers**, so elbows are estimated.
   - fingers: not captured
+- **Changed for D03 (30 Nov 2026):** Dr Khairi advised trackers only, no Quest. The same 3 trackers recorded
+  legs, then wrists, then head in three takes per ragam, merged by `merge_takes.py` (see "Layered takes,
+  30 Nov"). Whether this replaces the Quest plan for the real capture isn't recorded.
 - From the dance expert (Dr Khairi):
   - Zapin is taught feet first, then hands, then the full ragam. Padang Sari has four ragam.
   - Hands are the hardest part to capture; even his professional motion capture made the hands look stiff.
@@ -154,8 +157,7 @@ found reset on 11–12 Nov).
 
 ```
 Tarian-Zapin-Padang-Sari-Research/
-  *.blend                          avatar files (stored with Git LFS); see below
-  recordings/                      October takes (trackers only)
+  Blender Files/                   avatar .blend files (Git LFS), moved here from the repo root on 3 Dec 2026
   zapin-mocap/
     CLAUDE.md
     QUEST_ON_ZENBOOK.md            Quest 3S through ALVR, controller tests
@@ -174,9 +176,14 @@ Tarian-Zapin-Padang-Sari-Research/
     results/                         October test figures, summary CSV, preview GIF
 ```
 
+- **Paths in the scripts are relative to the open .blend** (`//` = its folder). Since the move, `CSV_PATH` and
+  `DANCER_FILE` start with `//../zapin-mocap/`, so they work for any .blend inside `Blender Files/`.
+- The October takes (`recordings/take_20261026_*.csv`) were deleted from the working folder on 3 Dec 2026.
+  They're still in git: `git checkout 4886e3a -- recordings/` brings them back.
+
 | Recording | Contents |
 |---|---|
-| `take_20261026_133335`, `_133453`, `_133624` | Trackers only; the October accuracy tests |
+| `take_20261026_133335`, `_133453`, `_133624` | Trackers only; the October accuracy tests (in git history only, see above) |
 | `hand_test_1_20261112_133923` | Headset + controllers, worn |
 | `hand_test_1_20261113_122053` | Headset on a stand; unusable after about 10 s |
 | `take_20261116_144038` | Trackers only, 55 s; not analysed beyond the waist check and loss rate |
@@ -194,11 +201,21 @@ Tarian-Zapin-Padang-Sari-Research/
 | `BASEmodel_D01.blend` | BASEmodel reshaped to dancer D01 by `fit_avatar_to_dancer.py` (27 Nov): 1.78 m, at the origin, scale applied, Mirror modifier applied. Start every D01 take from this file |
 | `BASEmodel_mocap_20261126_141355.blend` | D01 avatar dancing the 26 Nov take, live constraints (re-run the attach script here to tweak) |
 | `BASEmodel_mocap_20261126_141355_baked.blend` | Same, baked to keyframes, constraints removed: the one to export as FBX |
+| `BASEmodel_D02est.blend` | BASEmodel fitted to **estimated** D02 lengths (D02 wasn't measured) |
+| `BASEmodel_mocap_20261129_223806.blend` | D02's 29 Nov wireless take, made on the desktop; not reviewed in this file |
+| `BASEmodel_D03_tape.blend` | First D03 fit, with the tape's leg values. Knees too low; kept only for comparison |
+| `BASEmodel_D03.blend` | D03 fit with estimated legs (see "Layered takes, 30 Nov"). Start every D03 take from this file |
+| `BASEmodel_mocap_merged_ragam1_20261130.blend` | D03 avatar dancing merged ragam 1 (3 Dec), live constraints, **not baked yet** |
+
+- All files are in `Blender Files/`. The desktop has **Blender 5.1.1**: it opens the 5.2-saved files with a
+  "newer binary" warning, so work on copies. The D02 and D03 files were saved by 5.1.1.
+- Making a mocap file: copy `BASEmodel_<code>.blend` to `BASEmodel_mocap_<take>.blend`, open it, run the
+  import, then the attach. Bake into a separate `_baked` copy.
 
 The old `AVATAR*.blend` files (skeleton `metarig`) were deleted on 26 Nov 2026. They are still in git history
 (commit 4df5bb2). Their bone names are still in a comment in `attach_trackers_to_avatar.py` (line 66).
 
-**Attach target: `BASEmodel`, reshaped per dancer** (`BASEmodel_D01.blend` for D01). The original's proportions
+**Attach target: `BASEmodel`, reshaped per dancer** (`BASEmodel_D01.blend` for D01, `BASEmodel_D03.blend` for D03). The original's proportions
 at 1.70 m:
 
 | Bone | BASEmodel at 1.70 m |
@@ -273,15 +290,16 @@ Works in Blender 4.2+. Tested headless in Blender 4.2 LTS and 5.2 LTS on the thr
 recorded before the Quest import was added.
 
 - **Settings:**
-  - `CSV_PATH`: `//zapin-mocap/scripts/recordings/<take>.csv`, relative to the .blend file, so it works on any
-    computer as long as the .blend is in the repo root
+  - `CSV_PATH`: `//../zapin-mocap/scripts/recordings/<take>.csv`, relative to the .blend file, so it works on
+    any computer as long as the .blend is in `Blender Files/`. Now set to `merged_ragam1_20261130.csv`
   - `FPS` (60)
   - `HIP_SERIAL`, `ANKLE_SERIALS`
-  - `LEFT_ANKLE_SERIAL` / `RIGHT_ANKLE_SERIAL`: set for the 26 Nov take (waist …00213, left …01032, right
-    …00986), **not confirmed**. Change all four for other takes.
-  - `CALIBRATE_WINDOW_S`: seconds where the dancer stands still. `None` (now) = the last 2 s of segment 0;
-    the 17 Nov take needed (33.5, 35.5).
-  - `ANKLE_TRACKER_HEIGHT` (0.13 m, D01's measured value)
+  - `LEFT_ANKLE_SERIAL` / `RIGHT_ANKLE_SERIAL`: set for the 30 Nov ragam takes (waist …01032, left …00213,
+    right …00986). Change all four for other takes.
+  - `CALIBRATE_WINDOW_S`: seconds where the dancer stands still. `None` = the last 2 s of segment 0. Now
+    (33.0, 35.0) for merged ragam 1; ragam 2 needs (22.0, 24.0) (`merge_takes.py` prints these). The 17 Nov
+    take needed (33.5, 35.5).
+  - `ANKLE_TRACKER_HEIGHT`: per dancer, measured. Now D03's value; D01's and D02's are in the comment
   - `SMOOTH` (5-sample median filter, removes the landing jolts)
 - **What it does:**
   - Drops repeated frames, optionally smooths, then resamples to `FPS` (linear for position, slerp for
@@ -333,10 +351,16 @@ recorded before the Quest import was added.
 
 ### fit_avatar_to_dancer.py (added 27 Nov 2026)
 
-- Reshapes BASEmodel (skeleton **and** mesh) to one dancer. Run it on a copy saved in the repo root:
-  `blender -b BASEmodel_D01.blend --python zapin-mocap/scripts/fit_avatar_to_dancer.py`, then save.
-- Reads the lengths from `DANCER_FILE` (`//zapin-mocap/private/D01_bones.json`, git-ignored), so no
-  measurements are in the tracked script.
+- Reshapes BASEmodel (skeleton **and** mesh) to one dancer. Copy `BASEmodel.blend` to
+  `Blender Files/BASEmodel_<code>.blend`, then
+  `blender -b "Blender Files/BASEmodel_<code>.blend" --python zapin-mocap/scripts/fit_avatar_to_dancer.py`,
+  then save. (Or open the copy and run the script from the Scripting tab.)
+- Reads the lengths from `DANCER_FILE` (`//../zapin-mocap/private/<code>_bones.json`, git-ignored; now D03), so
+  no measurements are in the tracked script.
+- JSON keys, in metres: `height`, `thigh`, `shin`, `upper_arm`, `forearm`, `hand`, `hip_height`,
+  `neck_height`. The torso is set from `neck_height − hip_height`. Keys starting with `_` are notes.
+- BASEmodel's ankle joint stays about 7.7 cm above the floor, so the knee lands at 7.7 cm + shin. Use this when
+  a shin has to be worked out from a knee height.
 - Steps:
   1. Scales to the dancer's height, stands the avatar on the floor at the origin, applies the transforms.
   2. Stretches the thighs, shins, upper arms and forearms along their length only, and the torso so hip joint
@@ -347,6 +371,9 @@ recorded before the Quest import was added.
 - Head, neck, feet, shoulder spacing and hip spacing are left as BASEmodel has them.
 - **D01 result:** every limb within 1 mm; total height 1.78 m (target 1.79); hip 1.006 m; neck 1.457 m. Renders
   showed no tearing at the joints.
+- **D03 result (2 Dec):** self-check passed; hip joint and base of neck within about 1 cm of target. The avatar
+  ends **about 3–4 cm taller than the dancer**, because the head keeps BASEmodel's size (about 5% too big
+  for D03). Scaling the head in the fit isn't done.
 
 ### attach_trackers_to_avatar.py
 
@@ -358,7 +385,8 @@ recorded before the Quest import was added.
   - `FEET`: `"flat"` or `"follow"`
   - `HIP_TILT` (1.0)
   - `HIP_DROP` (0.05 m)
-  - `ELBOW_FROM_CONTROLLER` (0.39 m, D01 measured; 0.30 m was the old assumed value)
+  - `ELBOW_FROM_CONTROLLER`: per dancer, elbow to the controller grip or to the wrist tracker. Now D03's
+    measured value; D01's and D02's are in the comment
   - `BAKE`
 - Switches off the avatar's own constraints on the bones it drives, and stops their IK handle bones from
   deforming the mesh. It prints what it switched off.
@@ -377,13 +405,18 @@ recorded before the Quest import was added.
     influence = `HIP_TILT`.
   - Shins: IK with chain length 2 and an automatic pole angle, targeting `Target_Foot`.
   - Feet: Copy Rotation from `Target_FootFlat` (flat) or `Target_Foot` (follow).
-- **Upper body (only when the take has the Quest devices):**
+- **Upper body (only when the take has head and hand devices: the Quest, or a merged take's
+  `MERGED_HEAD` / `MERGED_WRIST_L/R`):**
   - Spine: IK, so the top of the chest follows the headset. Head: turns with the headset.
   - Arms: the upper arm and forearm *point* the way the dancer's did. The hands don't land exactly on the
     controllers, because the avatar's arms are a different length.
   - Elbows: **estimated**, `ELBOW_FROM_CONTROLLER` back from the controller along the forearm direction.
   - Hands: turn with the controllers; the forearm takes half of the twist. No fingers.
   - Prints checks for the neck, forearm direction and wrist angles.
+  - The forearm direction is learned from frames where the arm is stretched, assuming a straight wrist. Wrist
+    trackers on the back of the hand (D03) therefore move the estimated elbow when the wrist bends.
+  - Merged takes: the "headset pitch" check means nothing for a VIVE head tracker (its axes differ). Only
+    check that the calibrate value matches the usual value.
 - **Output:**
   - Prints the leg over-stretch percentage and the hip-tracker tilt, with advice.
   - `BAKE` uses `nla.bake` with visual keying and clears the constraints. It handles the Blender 4.x vs
@@ -511,9 +544,39 @@ tracker …01032 stayed on the whole time:
 - The about −1 s shift in ragam 1 *atas* is real: it stayed the same when the limit was raised to 2 s.
 - Test import (empty scene) at the calibrate frame: left ankle and hand on the left, hands at 0.78 m, head
   straight above the feet and 0.5 m above the waist tracker. Plausible.
+- The waist tracker's height stayed within 1.1 cm across all 6 takes, so its strap didn't slip.
+
+### D03 avatar and ragam 1 (2–3 Dec 2026)
+
+- **Measurements:** `private/D03_measurements.md` and `D03_bones.json` (desktop only). The wrist trackers sat
+  on the **back of the hands**, so elbow-to-tracker is longer than the forearm. That's expected.
+- **Estimated, not measured (approved by me):**
+  - The hand length was not measured.
+  - With the tape values, the thigh came out much longer than the shin, and `BASEmodel_D03_tape` had knees
+    too low. So `BASEmodel_D03` uses typical proportions for the dancer's height (Winter, 2009) for the hip
+    height, thigh and shin.
+  - Re-measure the hip joint, knee and hand, then re-run the fit.
+- **Unexplained:** the T-pose distance between the wrist trackers is about 15% shorter than the tape lengths
+  predict. Possible causes: bent arms or wrists, or shoulders forward. Check the T-pose video.
+- **Merged ragam 1 on `BASEmodel_D03`** (`BASEmodel_mocap_merged_ragam1_20261130.blend`):
+
+| Check | Ragam 1 | D01 (26 Nov) |
+|---|---|---|
+| Legs over-stretched | 0% of frames | 0.9% |
+| Hip tracker tilt | 90% under 18° (**script warns**) | 90% under 10° |
+| Top of spine vs head | 0.9 cm median, 95% under 3.6 cm | 0.9 cm |
+| Forearm direction spread | 12° left, 13° right | 7°, 13° |
+| Wrists | 11° median, 90% under 23° | 15°, under 48° |
+| "Headset pitch" at calibrate | +63° (usual +64°): consistent, the value itself means nothing | −3° (usual −2°) |
+
+- **Timeline** (60 fps): walk back about frames 420–540, still 600–1610 (calibrate frame 1549), dance about
+  1620–3900, walk forward about 4000–4140.
+- **My check in Blender (3 Dec):** "apart from some imperfections, looks pretty good."
 - **Not done yet:**
-  - D03's measurements → `BASEmodel_D03` → attach and bake per ragam
-  - comparison with the videos
+  - Compare ragam 1 with the front and side videos. Look at the forward lean around frame 2100 (if the dancer
+    was more upright, the hip tracker rocked: try `HIP_TILT` 0.5) and at the elbows.
+  - Bake ragam 1 (`BAKE = True` in a `_baked` copy) and export FBX.
+  - Ragam 2: same steps with `merged_ragam2_20261130.csv` and `CALIBRATE_WINDOW_S` (22.0, 24.0).
 - **Limitation for the report:** the avatar combines three performances. The time warp lines up the timing,
   but differences in the movement itself remain (the waist paths differ by 13–30 cm).
 
@@ -534,6 +597,7 @@ tracker …01032 stayed on the whole time:
   "moves", the map shifted; if it doesn't, the dancer stood in a different spot. This answers the take 3
   question.
 - Check the "actual rate" in the recorder's summary (it should be about 90/s).
+- Layered takes: do the sync gesture at the start **and** the end (ragam 1 *bawah* missed the start march).
 
 ## Dancer measurements (before attaching to BASEmodel)
 
@@ -543,6 +607,9 @@ tracker …01032 stayed on the whole time:
 - **Filled-in values live in `zapin-mocap/private/`** (git-ignored, personal data): `D01_measurements.md`
   for dancer D01 (taken 27 Nov 2026; several values are estimates, marked in the file), and `dancer_codes.md`
   linking codes to names. Never copy names or measurements into tracked files.
+  - D03: `D03_measurements.md` and `D03_bones.json` (2 Dec 2026; estimates marked). D02: only
+    `D02_bones_estimated.json`. These are only on the desktop, which doesn't have D01's files or
+    `dancer_codes.md`.
 - **For Claude:** before running or changing `attach_trackers_to_avatar.py` on BASEmodel, read the dancer's
   file in `private/`. If it's missing or incomplete, ask; don't attach with guessed values.
 - Measured values replace the assumed ones: `ELBOW_FROM_CONTROLLER` (was 0.30 m) and `ANKLE_TRACKER_HEIGHT`
@@ -568,9 +635,14 @@ tracker …01032 stayed on the whole time:
 | 2 | Front hip bone to front hip bone (one value) | Hip joint spacing | | |
 | 2 | Upper arm: shoulder tip to outer elbow | Arm shape | | |
 | 2 | Forearm: elbow to wrist | Arm shape | | |
-| 2 | Elbow to middle of the controller grip, holding it | Replaces the assumed 0.30 m | | |
+| 2 | Elbow to middle of the controller grip, or to the middle of the wrist tracker | `ELBOW_FROM_CONTROLLER` | | |
+| 2 | Hand: wrist crease to tip of the middle finger | Hand size | | |
 | 2 | Shoulder width, tip to tip (one value) | Arm spacing | | |
 | 3 | Total height; floor to base of neck | Checks, spine length | | |
+
+- **Check before leaving:** thigh + shin + ankle height should equal floor to hip, and the thigh and shin are
+  usually close in length (Winter, 2009). D03's thigh came out much longer than the shin, so the hip and knee
+  marks were probably off; re-mark the knee if this happens.
 
 Dancer code: ____  Date: ____  Measured by: ____
 
@@ -582,6 +654,7 @@ Dancer code: ____  Date: ____  Measured by: ____
 | Left ankle (…____) | | from the outer ankle bone: | |
 | Right ankle (…____) | | from the outer ankle bone: | |
 | Headset | middle of headset: | to base of neck: | |
+| Wrist trackers (layered takes) | | elbow to tracker middle: | back of hand / wrist |
 
 - Take front, side and back photos with a ruler in view.
 - If the start and end values differ by more than about 1 cm, a strap slipped during the session.
@@ -592,11 +665,13 @@ Dancer code: ____  Date: ____  Measured by: ____
 ## Arms and hands
 
 **Decided (25 Nov 2026): Quest controllers for the arms, with no elbow trackers.** Fingers are still undecided.
+D03 (30 Nov) was recorded with VIVE trackers on the wrists instead, in a separate take (see "Layered takes").
+The table below is about the Quest plan.
 
 | Consequence of this choice | What to do about it |
 |---|---|
 | The dancer must wear the headset (it tracks the controllers), so no songkok and a changed view | Check that Dr Khairi and the dancer accept it |
-| Elbows are estimated from the controller's direction and an assumed 0.30 m | Measure the dancer's forearm; compare elbows with phone video; report it as a limitation |
+| Elbows are estimated from the controller's direction and `ELBOW_FROM_CONTROLLER` (measured per dancer) | Compare elbows with phone video; report it as a limitation |
 | Hands out of the headset's view may be guessed but still reported as "OK" (e.g. kopak squats) | Run the out-of-view test in `QUEST_ON_ZENBOOK.md` **before** the real capture |
 | Holding a controller blocks natural hand shapes | Photos and video, with fingers animated by hand in Blender |
 | Two tracking systems, lined up only by estimate | Do a proper calibration, or measure the line-up error |
@@ -617,6 +692,8 @@ Options not chosen:
 
 - Tracked: pelvis, ankles, head and the two controllers. **Estimated:** knees, spine bend and elbows. Not
   captured: fingers.
+- Layered takes (D03): wrist and head trackers instead of the Quest, and the avatar combines three
+  performances. D03's avatar legs use typical proportions, not measurements.
 - Quest and VIVE data are lined up by an estimate (see `fit_quest`).
 - No usable arm-accuracy figure yet: the first controller take's return error wasn't usable (see
   `QUEST_ON_ZENBOOK.md`), and the October results cover the trackers only.
@@ -635,19 +712,24 @@ Options not chosen:
 6. Do the ankle test properly: outlines for both feet, phone video, 3–5 repeats.
 7. Script fixes:
    - `mocap_recorder.py`: set the tracker places per session instead of the fixed `TRACKER_PLACES`
-   - `import_trackers_to_blender.py`: a warning for long gaps (`CSV_PATH` fixed 27 Nov)
+   - `import_trackers_to_blender.py`: a warning for long gaps (`CSV_PATH` changed to `//../` on 3 Dec)
    - `tracker_recorder.py`: the old summary, if it's still used
 8. D01: replace the estimated measurements with real ones (see `private/D01_measurements.md`), then re-run the
    fit and attach. Whether BASEmodel is also the *final* avatar for the app isn't recorded.
 9. Compare the 26 Nov avatar animation with phone video of the take, above all the elbows.
-10. **D03:** get the measurements (including wrist tracker to elbow, and ankle tracker height), build
-    `BASEmodel_D03`, attach and bake ragam 1 and 2 from the merged CSVs, compare with the 30 Nov videos.
-11. Sync the `private/` folder (D02 files are only on the other computer) and the recorder's `Null` fix
+10. **D03** (details under "D03 avatar and ragam 1"):
+    - compare ragam 1 with the front and side videos, then bake and export it
+    - attach, check and bake ragam 2
+    - re-measure the hip joint, knee and hand, then re-run the fit
+    - check the T-pose spread in the video
+11. Avatar head: the fit keeps BASEmodel's head, which is too big for shorter dancers. Decide whether the fit
+    should scale it.
+12. Sync the `private/` folder (D02 and D03 files are only on the desktop) and the recorder's `Null` fix
     across both computers.
-10. Decide where the real recording happens: at the studio in Batu Pahat with the Zenbook, or with the
+13. Decide where the real recording happens: at the studio in Batu Pahat with the Zenbook, or with the
     dancer at the desktop.
-11. Decide about the fingers (see Arms and hands).
-12. Export the baked animation as FBX for Unity (the Quest app).
+14. Decide about the fingers (see Arms and hands).
+15. Export the baked animation as FBX for Unity (the Quest app).
 
 ## References
 
@@ -664,6 +746,10 @@ the beholders of the Tariqat Naqsabandiah in Southeast Asia. *Jati, 14*, 33–40
 Rizhan, W., Mazian, A. I., Rahim, N., Jamal, A. A., Ismail, I., & Fadzli, S. A. (2025). Folk dance motion
 templates based on motion capture technique for guaranteeing authenticity of folk dance: Case studies of
 Malay folk dances. *Digital Applications in Archaeology and Cultural Heritage, 38*, Article e00449.
+
+Winter, D. A. (2009). *Biomechanics and motor control of human movement* (4th ed.). John Wiley & Sons.
+(Not one of my checked sources yet. Claude used its segment-length proportions for D03's estimates; check
+them against the book before citing.)
 
 Setup facts come from HTC's VIVE Ultimate Tracker support pages and Meta's "Windows PC requirements for
 Meta Horizon Link" page.

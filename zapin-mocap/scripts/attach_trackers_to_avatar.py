@@ -71,7 +71,8 @@ HIP_TILT = 1.0                      # 1 = hips copy the hip tracker's full tilt;
                                     # upright and only turn. Lower it if the upper body rocks too much.
 HIP_DROP = 0.05                     # metres; lowers the hips a little so the knees have slack
                                     # (raise it by 0.02 at a time if legs are reported over-stretched)
-ELBOW_FROM_CONTROLLER = 0.33        # metres, elbow to middle of the controller grip (D01 measured 0.39; D02 0.33 estimated;
+ELBOW_FROM_CONTROLLER = 0.30        # metres, elbow to middle of the controller grip (D01 measured 0.39; D02 0.33 estimated;
+                                    # D03 0.30 measured, to the tracker on the back of the hand;
                                     # 0.30 is a typical value if the dancer wasn't measured)
 BAKE = False                        # True = bake to keyframes and remove the constraints
 # =====================================================================

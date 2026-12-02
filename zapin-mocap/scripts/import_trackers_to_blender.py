@@ -37,7 +37,7 @@ import os
 from mathutils import Vector, Quaternion, Matrix
 
 # ============================== SETTINGS ==============================
-CSV_PATH = "//zapin-mocap/scripts/recordings/merged_ragam1_20261130.csv"   # "//" = folder of the .blend file
+CSV_PATH = "//../zapin-mocap/scripts/recordings/merged_ragam1_20261130.csv"   # "//" = folder of the .blend file (Blender Files/)
 
 FPS = 60                      # frame rate for the animation
 
@@ -67,8 +67,8 @@ CALIBRATE_WINDOW_S = (33.0, 35.0)
 # Quest devices in takes from mocap_recorder.py: CSV role -> marker name. Takes without them still work.
 QUEST_ROLES = {"hmd": "Quest_Head", "left_controller": "Quest_Hand_L", "right_controller": "Quest_Hand_R"}
 
-ANKLE_TRACKER_HEIGHT = 0.11   # metres from the floor to the middle of an ankle tracker when standing (D01: 0.13; D02: 0.11 estimated;
-                              # D03 (30 Nov ragam takes): NOT MEASURED YET, set it before the final run)
+ANKLE_TRACKER_HEIGHT = 0.12   # metres from the floor to the middle of an ankle tracker when standing (D01: 0.13; D02: 0.11 estimated;
+                              # D03 (30 Nov ragam takes): 0.12 measured)
 SMOOTH = True                 # remove the short jolts at foot landings
 SMOOTH_WINDOW = 5             # samples (5 = about 55 ms); must be an odd number
 # =====================================================================
