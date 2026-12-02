@@ -55,6 +55,7 @@ left/right has never been confirmed by a foot-lift test.
 | 16 Nov `take_20261116_144038` | …01032 | unknown | unknown | Waist: sure, from height |
 | 17 Nov `mocap_20261117_210455` | …00986 | …01032 | …00213 | Waist: sure, from height. Left/right: **likely, not confirmed** |
 | 26 Nov `mocap_20261126_141355` | …00213 | …01032 | …00986 | Waist: sure, from height. Left/right: **likely** (…01032 on the headset wearer's left in 99.9% of frames), not confirmed by a foot lift |
+| 30 Nov ragam takes (layered) | …01032 | …00213 | …00986 | Same two trackers moved to the wrists (…00213 left) and head (…00986 front, …00213 back). Left/right: **strong** (end march R-L-R, plus `merge_takes.py` check 100% in all 6 takes) |
 
 (Full serials: 67-BH3N01032, 67-BH3N00213, 67-BH3N00986.)
 
@@ -84,7 +85,7 @@ Waist plus both ankles is HTC's recommended placement for three trackers.
 | Quest 3S as a SteamVR headset | ✅ **ALVR over USB**, software encoding on, software decoder off | ✅ Meta Horizon Link |
 | Quest controllers in SteamVR | ✅ Through ALVR | ✅ Via Link + VIVE Space Calibrator |
 | Trackers + headset + controllers in one recording | Done once (17 Nov), with pauses; see test results. Computer not written down, probably this one | Not recorded |
-| Meta Horizon Link | ❌ Doesn't support Snapdragon | ✅ |
+| Meta Horizon Link | ❌ Driver install fails: `Unable to load DLL 'DIFxAPI.dll'` (logs of 23 Oct and 11 Nov in `%LOCALAPPDATA%\Oculus`). Its drivers are x64; Windows on ARM can't emulate drivers, so no workaround | ✅ |
 | Steam Link | ❌ Refused to connect | Not tried |
 | Virtual Desktop | Not tried (paid; Snapdragon support unconfirmed) | Not tried |
 | Mixed Reality Link (Windows desktop inside the headset) | ✅ Virtual monitors only, no PC VR | |
@@ -99,16 +100,19 @@ Waist plus both ankles is HTC's recommended placement for three trackers.
 
 ### SteamVR without a headset (null driver)
 
-Back up both files first. Paths are inside the SteamVR folder (Steam > Library > right-click SteamVR >
-Manage > Browse local files).
+**Since 30 Nov 2026 the switch lives in the user settings file**, which SteamVR updates don't overwrite.
+The old method edited `resources\settings\default.vrsettings`, which updates replace (that's why it was
+found reset on 11–12 Nov).
 
-- `drivers\null\resources\settings\default.vrsettings`: `"enable": true,`
-- `resources\settings\default.vrsettings`, inside the `"steamvr"` section:
-  `"requireHmd": false,` `"forcedDriver": "null",` `"activateMultipleDrivers": true,`
-- Recommended: SteamVR Settings > Video > Show Advanced Settings > "Pause VR when headset is idle" = Off.
+- Null driver: `SteamVR\drivers\null\resources\settings\default.vrsettings` has `"enable": true,` (still on
+  as of 30 Nov; check after SteamVR updates).
+- **Tracker-only mode:** `C:\Program Files (x86)\Steam\config\steamvr.vrsettings`, in the `"steamvr"`
+  section, has these four lines:
+  `"requireHmd" : false,` `"forcedDriver" : "null",` `"activateMultipleDrivers" : true,`
+  `"pauseCompositorOnStandby" : false,` (the last = "Pause VR when headset is idle" off)
+- **Back to Quest mode:** close SteamVR, delete those four lines (or restore
+  `steamvr.vrsettings.before_tracker_mode` from the same folder).
 - When it works, the status window shows "Standing by" plus the tracker icons.
-- SteamVR updates can overwrite these edits (found reset on 11–12 Nov). Restore the backups before using
-  the Quest with SteamVR on this laptop, and re-apply the edits for tracker-only recording.
 - "Game already running" when launching means a stuck SteamVR process. Press Stop in Steam, or end every
   `vr*.exe` in Task Manager > Details, or run `scripts\reset_steamvr.ps1`.
 
@@ -161,6 +165,7 @@ Tarian-Zapin-Padang-Sari-Research/
       controller_recorder.py         records headset, controllers and hands to CSV
       mocap_recorder.py              records everything together to one CSV (use this one)
       reset_steamvr.ps1              clears a stuck SteamVR session
+      merge_takes.py                 3 layered takes (legs / hands / head) -> one CSV
       import_trackers_to_blender.py  CSV -> animated markers in Blender
       fit_avatar_to_dancer.py        reshapes BASEmodel to one dancer's body
       attach_trackers_to_avatar.py   markers -> avatar skeleton, optional bake
@@ -177,7 +182,11 @@ Tarian-Zapin-Padang-Sari-Research/
 | `take_20261116_144038` | Trackers only, 55 s; not analysed beyond the waist check and loss rate |
 | `mocap_20261117_210347` | 8 s, no controllers, all trackers at the same low height; not a dance take |
 | `mocap_20261117_210455` | Trackers + headset + controllers, 123.5 s |
-| `mocap_20261126_141355` | Trackers + headset + controllers, 142.7 s, dancer D01; **the main take now** (see "Combined take, 26 Nov") |
+| `mocap_20261126_141355` | Trackers + headset + controllers, 142.7 s, dancer D01 (see "Combined take, 26 Nov") |
+| `mocap_20261129_*` | Wireless Quest takes, dancer D02 (recorded and animated on the other computer; not reviewed here) |
+| `mocap_20261130_153523` | 38 s trackers-only test before the ragam takes |
+| `mocap_20261130_* [ragam 1/2 bawah/atas/kepala]` | **Layered takes**, dancer D03, trackers only (see "Layered takes, 30 Nov") |
+| `merged_ragam1_20261130`, `merged_ragam2_20261130` | Output of `merge_takes.py`: one CSV per ragam with legs, hands and head |
 
 | Blender files | Skeleton (opened read-only in Blender 5.2 on 25 Nov) |
 |---|---|
@@ -293,6 +302,34 @@ recorded before the Quest import was added.
   - Adds timeline markers: `calibrate`, and `segment 1`, `segment 2`, … where M was pressed.
   - Importing a new take replaces the previous take's markers.
 - **Verified (October takes):** markers match the CSV to about 1 mm, and body distances are preserved.
+
+### merge_takes.py (added 2 Dec 2026)
+
+- Combines the three layered takes of one ragam into one CSV the import script reads like a full take:
+  `py merge_takes.py <bawah.csv> <atas.csv> <kepala.csv> <out_name>` → `recordings/<out_name>.csv`.
+  Plain Python, no Blender.
+- Settings: `WAIST`, `RIGHT` (right ankle/wrist, **front** of head), `LEFT` (left ankle/wrist, back of head).
+- How it works:
+  - **Finds the dance** from the waist: walk back (> 0.8 m) → still → dance → walk forward.
+  - **Time:** *bawah*'s timeline is kept. *atas* and *kepala* are stretched onto it, then fine-tuned by
+    dynamic time warping on the waist (height, speed, turning), limited to ±1 s.
+  - **Space:** hands and head are taken relative to the waist and the body's facing in their own take, then
+    placed the same way on *bawah*'s waist. The facing comes from the tracker pair while standing still before
+    the dance, so the waist tracker turning on its belt doesn't matter.
+  - **Head:** midpoint of the two head trackers, with the front tracker's rotation.
+  - **Output:** *bawah*'s rows unchanged, plus `MERGED_WRIST_L/R` (roles `left/right_controller`) and
+    `MERGED_HEAD` (role `hmd`), all with `system = vive`.
+- **Left/right check:** the "right" tracker must be on the body's right (head: in front) in 95% of still
+  frames, judged against the walk-back direction. Otherwise it stops.
+- Prints per take:
+  - dance window, offset, stretch, warp range
+  - waist height correlation before → after alignment
+  - median waist-path difference, a repeatability measure: how differently the dancer travelled
+  - the `CALIBRATE_WINDOW_S` to use
+- **Self-check:** `py merge_takes.py --selftest` (fake take: shifted 0.7 s, slowed 2%, turned 30°). Result:
+  time map within 7 ms median, 16 ms at 95%; the facing estimate is repeatable to 0.01°.
+- The import script uses merged head/hands as they are (no `fit_quest` estimate) when their `system` is
+  `vive`. It also ignores the `Null…` fake headset that no-headset recordings contain.
 
 ### fit_avatar_to_dancer.py (added 27 Nov 2026)
 
@@ -444,6 +481,42 @@ Trackers, headset and controllers, 142.7 s, recorded with the Space-to-start rec
   - **Not compared with video yet.**
 - No return-to-start figure: segment 0 is still, but the last segment isn't a still period.
 
+## Layered takes, 30 Nov 2026 (dancer D03, from Dr Khairi's team)
+
+Dr Khairi advised trackers only, no Quest. Ragam 1 and ragam 2 were each recorded three times; the waist
+tracker …01032 stayed on the whole time:
+
+| Take | Trackers | Sync gesture |
+|---|---|---|
+| *bawah* | ankles | march R, L, R |
+| *atas* | wrists (right-ankle tracker on the right wrist) | 3 claps |
+| *kepala* | head: …00986 in front, …00213 behind | head sway R, L, R |
+
+- **Protocol:** sync gesture → T-pose about 5 s → walk back → stand → dance → walk forward → sync gesture →
+  T-pose → stop. Front and right-side phone videos of every take (stored outside the repo; location not
+  recorded here).
+- All 6 takes: 99.3–100% tracked, no gaps over 30 ms. The `Null` fake headset was recorded in all of them
+  (recorder fix not yet on that computer).
+- *ragam 1 bawah* has **no march at the start** (ankles still for the first 13 s); the end march is there.
+- **Dance length was 36–37 s in all 6 takes.** The M presses differ between takes, so segments aren't used.
+- `merge_takes.py` results (onto *bawah*):
+
+| | Warp | Waist height correlation | Waist path difference |
+|---|---|---|---|
+| Ragam 1 *atas* | −0.96 to +0.08 s in the dance (arms take started about 1 s "early") | 0.07 → 0.87 | 13 cm |
+| Ragam 1 *kepala* | about −0.2 s, steady | 0.48 → 0.93 | 16 cm |
+| Ragam 2 *atas* | −0.7 to −0.1 s | −0.06 → 0.93 | 30 cm |
+| Ragam 2 *kepala* | about −0.1 s, steady | 0.84 → 0.89 | 26 cm |
+
+- The about −1 s shift in ragam 1 *atas* is real: it stayed the same when the limit was raised to 2 s.
+- Test import (empty scene) at the calibrate frame: left ankle and hand on the left, hands at 0.78 m, head
+  straight above the feet and 0.5 m above the waist tracker. Plausible.
+- **Not done yet:**
+  - D03's measurements → `BASEmodel_D03` → attach and bake per ragam
+  - comparison with the videos
+- **Limitation for the report:** the avatar combines three performances. The time warp lines up the timing,
+  but differences in the movement itself remain (the waist paths differ by 13–30 cm).
+
 ## Recording protocol (for the real capture)
 
 - **Before every take:** foot-lift test to confirm waist, left and right, and write the serials down.
@@ -567,6 +640,10 @@ Options not chosen:
 8. D01: replace the estimated measurements with real ones (see `private/D01_measurements.md`), then re-run the
    fit and attach. Whether BASEmodel is also the *final* avatar for the app isn't recorded.
 9. Compare the 26 Nov avatar animation with phone video of the take, above all the elbows.
+10. **D03:** get the measurements (including wrist tracker to elbow, and ankle tracker height), build
+    `BASEmodel_D03`, attach and bake ragam 1 and 2 from the merged CSVs, compare with the 30 Nov videos.
+11. Sync the `private/` folder (D02 files are only on the other computer) and the recorder's `Null` fix
+    across both computers.
 10. Decide where the real recording happens: at the studio in Batu Pahat with the Zenbook, or with the
     dancer at the desktop.
 11. Decide about the fingers (see Arms and hands).

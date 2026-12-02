@@ -131,6 +131,8 @@ def describe_device(vr_system, index, device_class, serial):
     if device_class == openvr.TrackedDeviceClass_GenericTracker:
         return f"tracker_{TRACKER_PLACES.get(serial, serial)}", "vive"
     if device_class == openvr.TrackedDeviceClass_HMD:
+        if serial.startswith("Null"):   # the no-headset (null driver) fake HMD: never moves, not real data
+            return None
         return "hmd", "quest"
     if device_class == openvr.TrackedDeviceClass_Controller:
         name = serial.lower()

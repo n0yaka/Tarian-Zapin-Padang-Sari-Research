@@ -37,7 +37,7 @@ import os
 from mathutils import Vector, Quaternion, Matrix
 
 # ============================== SETTINGS ==============================
-CSV_PATH = "//zapin-mocap/scripts/recordings/mocap_20261129_223806.csv"   # "//" = folder of the .blend file
+CSV_PATH = "//zapin-mocap/scripts/recordings/merged_ragam1_20261130.csv"   # "//" = folder of the .blend file
 
 FPS = 60                      # frame rate for the animation
 
@@ -46,25 +46,29 @@ FPS = 60                      # frame rate for the animation
 #   mocap_20261117_210455:     waist 00986, left ankle 01032, right ankle 00213
 #   mocap_20261126_141355:     waist 00213, left ankle 01032, right ankle 00986
 #   mocap_20261129_223806:     waist 01032, left ankle 00986, right ankle 00213
+#   30 Nov ragam takes (merged): waist 01032, left ankle 00213, right ankle 00986 (end march R-L-R, and
+#                              checked by merge_takes.py against the walk-back direction)
 # (worked out from the data: tracker heights, and which ankle is on the headset wearer's left)
 HIP_SERIAL = "67-BH3N01032"
-ANKLE_SERIALS = ["67-BH3N00986", "67-BH3N00213"]
+ANKLE_SERIALS = ["67-BH3N00213", "67-BH3N00986"]
 
 # Once you've checked which ankle tracker is which (lift your left foot while
 # tracker_positions.py runs), fill these in. Then the markers get L/R names and
 # the dancer is turned to face Blender's front view automatically.
-LEFT_ANKLE_SERIAL = "67-BH3N00986"
-RIGHT_ANKLE_SERIAL = "67-BH3N00213"
+LEFT_ANKLE_SERIAL = "67-BH3N00213"
+RIGHT_ANKLE_SERIAL = "67-BH3N00986"
 
 # Seconds (start, end) where the dancer stands still, upright, looking ahead.
-# None = the last 2 s of segment 0. Set it when segment 0 isn't a standing pose
+# None = the last 2 s of segment 0. Set it when segment 0 isn't a standing pose.
+# merge_takes.py prints the window for merged takes: ragam 1 (33.0, 35.0), ragam 2 (22.0, 24.0).
 # (mocap_20261117_210455 needed (33.5, 35.5): the dancer is still sitting down in segment 0).
-CALIBRATE_WINDOW_S = None
+CALIBRATE_WINDOW_S = (33.0, 35.0)
 
 # Quest devices in takes from mocap_recorder.py: CSV role -> marker name. Takes without them still work.
 QUEST_ROLES = {"hmd": "Quest_Head", "left_controller": "Quest_Hand_L", "right_controller": "Quest_Hand_R"}
 
-ANKLE_TRACKER_HEIGHT = 0.11   # metres from the floor to the middle of an ankle tracker when standing (D01: 0.13; D02: 0.11 estimated)
+ANKLE_TRACKER_HEIGHT = 0.11   # metres from the floor to the middle of an ankle tracker when standing (D01: 0.13; D02: 0.11 estimated;
+                              # D03 (30 Nov ragam takes): NOT MEASURED YET, set it before the final run)
 SMOOTH = True                 # remove the short jolts at foot landings
 SMOOTH_WINDOW = 5             # samples (5 = about 55 ms); must be an odd number
 # =====================================================================
@@ -74,13 +78,15 @@ QC_INV = QC.inverted()
 
 
 def read_recording(path):
-    """Return ({serial: list of (time, segment, (x,y,z), (w,x,y,z))}, {serial: role}), usable rows only."""
-    data, roles = {}, {}
+    """Return ({serial: list of (time, segment, (x,y,z), (w,x,y,z))}, {serial: role}, {serial: system}),
+    usable rows only."""
+    data, roles, systems = {}, {}, {}
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
-            if r.get("valid", "1") == "0" or r.get("glitch", "0") == "1":
-                continue
+            if r.get("valid", "1") == "0" or r.get("glitch", "0") == "1" or r["serial"].startswith("Null"):
+                continue                       # 'Null...' = SteamVR's fake headset in no-headset recordings
             roles[r["serial"]] = r.get("role", "")
+            systems[r["serial"]] = r.get("system", "")
             data.setdefault(r["serial"], []).append((
                 float(r["time_s"]), int(r["segment"]),
                 (float(r["x_m"]), float(r["y_m"]), float(r["z_m"])),
@@ -88,7 +94,7 @@ def read_recording(path):
             ))
     for s in data:
         data[s].sort(key=lambda row: row[0])
-    return data, roles
+    return data, roles, systems
 
 
 def fit_quest(hmd, hip, root_matrix):
@@ -210,7 +216,7 @@ def main():
     path = bpy.path.abspath(CSV_PATH)
     if not os.path.isfile(path):
         raise FileNotFoundError(f"CSV not found: {path}  (change CSV_PATH at the top of the script)")
-    data, roles = read_recording(path)
+    data, roles, systems = read_recording(path)
     wanted = [HIP_SERIAL] + ANKLE_SERIALS
     missing = [s for s in wanted if s not in data]
     if missing:
@@ -280,7 +286,9 @@ def main():
     hmd = [s for s, n in quest.items() if n == "Quest_Head"]
     if quest and not hmd:
         raise ValueError("The take has Quest controllers but no headset, so they can't be lined up with the trackers.")
-    if quest:
+    if quest and all(systems[s] == "vive" for s in quest):
+        quest_matrix, quest_err = root_matrix, None   # merge_takes.py output: already in the trackers' space
+    elif quest:
         quest_matrix, quest_err = fit_quest(tracks[hmd[0]], tracks[HIP_SERIAL], root_matrix)
 
     # --- remove a previously imported take (one take at a time keeps the names simple) ---
@@ -336,7 +344,9 @@ def main():
     print(f"File: {path}")
     print(f"Frames: {n_frames} at {FPS} fps ({n_frames / FPS:.1f} s)")
     print(f"Markers: {', '.join(names[s] for s in wanted + list(quest))} (under Mocap_Root)")
-    if quest:
+    if quest and quest_err is None:
+        print("Head and hands come from merge_takes.py: already in the trackers' space, no line-up needed")
+    elif quest:
         print(f"Quest lined up with the trackers: headset path vs waist path differ by {quest_err * 100:.1f} cm "
               f"(median). Over about 15 cm, check the line-up.")
     print(f"Moved everything {'down' if floor_z > 0 else 'up'} by {abs(floor_z) * 100:.1f} cm so the floor is at height 0")
