@@ -2,7 +2,7 @@
 
 Context file for Claude Code. Started from a Claude chat (19 Oct to 2 Nov 2026) about setting up VIVE
 Ultimate Trackers, testing them, and getting the motion into Blender. Brought up to date with the November
-scripts and recordings. Last updated 7 Dec 2026 (on the laptop).
+scripts and recordings. Last updated 7 Dec 2026 (arm fix on the desktop).
 
 Companion file: `QUEST_ON_ZENBOOK.md` has the details of the Quest 3S setup through ALVR and the controller
 tests (11–13 Nov). Where the two files differ, this one is newer.
@@ -205,7 +205,8 @@ Tarian-Zapin-Padang-Sari-Research/
 | `BASEmodel_mocap_20261129_223806.blend` | D02's 29 Nov wireless take, made on the desktop; not reviewed in this file |
 | `BASEmodel_D03_tape.blend` | First D03 fit, with the tape's leg values. Knees too low; kept only for comparison |
 | `BASEmodel_D03.blend` | D03 fit with estimated legs (see "Layered takes, 30 Nov"). Start every D03 take from this file |
-| `BASEmodel_mocap_merged_ragam1_20261130.blend` | D03 avatar dancing merged ragam 1 (3 Dec), live constraints, **not baked yet** |
+| `BASEmodel_mocap_merged_ragam1_20261130.blend` | D03 avatar (shorter arms) dancing merged ragam 1 (7 Dec arm fix), live constraints, **not baked yet** |
+| `BASEmodel_D03_longarms.blend`, `BASEmodel_mocap_merged_ragam1_20261130_longarms.blend` | The 3 Dec versions, before the arm fix. Kept for comparison |
 
 - All files are in `Blender Files/`. The desktop has **Blender 5.1.1**: it opens the 5.2-saved files with a
   "newer binary" warning, so work on copies. The D02 and D03 files were saved by 5.1.1.
@@ -385,8 +386,11 @@ recorded before the Quest import was added.
   - `FEET`: `"flat"` or `"follow"`
   - `HIP_TILT` (1.0)
   - `HIP_DROP` (0.05 m)
-  - `ELBOW_FROM_CONTROLLER`: per dancer, elbow to the controller grip or to the wrist tracker. Now D03's
-    measured value; D01's and D02's are in the comment
+  - `ELBOW_FROM_CONTROLLER`: per dancer, elbow to the controller grip or to the wrist tracker. Now 0.26 (D03
+    after the arm fix); D01's and D02's are in the comment
+  - `ARM_CALIBRATE_FRAMES` (added 7 Dec): first and last frame of a T-pose with **straight arms** (check the
+    video); the forearm direction is learned there. `None` = the old way, from the 15% of frames with the arms
+    stretched furthest (D01). Now (280, 400) for merged ragam 1
   - `BAKE`
 - Switches off the avatar's own constraints on the bones it drives, and stops their IK handle bones from
   deforming the mesh. It prints what it switched off.
@@ -413,8 +417,10 @@ recorded before the Quest import was added.
   - Elbows: **estimated**, `ELBOW_FROM_CONTROLLER` back from the controller along the forearm direction.
   - Hands: turn with the controllers; the forearm takes half of the twist. No fingers.
   - Prints checks for the neck, forearm direction and wrist angles.
-  - The forearm direction is learned from frames where the arm is stretched, assuming a straight wrist. Wrist
-    trackers on the back of the hand (D03) therefore move the estimated elbow when the wrist bends.
+  - The forearm direction is learned from a straight-arm T-pose (`ARM_CALIBRATE_FRAMES`), or else from frames
+    where the arm is stretched, assuming a straight wrist. Wrist trackers on the back of the hand (D03)
+    therefore move the estimated elbow when the wrist bends. With a T-pose, the printed "forearm direction"
+    spread is only within the held pose (about 0–1°), so it can't be compared with the old figures.
   - Merged takes: the "headset pitch" check means nothing for a VIVE head tracker (its axes differ). Only
     check that the calibrate value matches the usual value.
 - **Output:**
@@ -526,8 +532,8 @@ tracker …01032 stayed on the whole time:
 | *kepala* | head: …00986 in front, …00213 behind | head sway R, L, R |
 
 - **Protocol:** sync gesture → T-pose about 5 s → walk back → stand → dance → walk forward → sync gesture →
-  T-pose → stop. Front and right-side phone videos of every take (stored outside the repo; location not
-  recorded here).
+  T-pose → stop. Front and right-side phone videos of every take, on the desktop in `Video Zapin/` at the repo
+  root (git-ignored). See "Video comparison" below.
 - All 6 takes: 99.3–100% tracked, no gaps over 30 ms. The `Null` fake headset was recorded in all of them
   (recorder fix not yet on that computer).
 - *ragam 1 bawah* has **no march at the start** (ankles still for the first 13 s); the end march is there.
@@ -546,7 +552,7 @@ tracker …01032 stayed on the whole time:
   straight above the feet and 0.5 m above the waist tracker. Plausible.
 - The waist tracker's height stayed within 1.1 cm across all 6 takes, so its strap didn't slip.
 
-### D03 avatar and ragam 1 (2–3 Dec 2026)
+### D03 avatar and ragam 1 (2–7 Dec 2026)
 
 - **Measurements:** `private/D03_measurements.md` and `D03_bones.json` (desktop only). The wrist trackers sat
   on the **back of the hands**, so elbow-to-tracker is longer than the forearm. That's expected.
@@ -561,7 +567,8 @@ tracker …01032 stayed on the whole time:
   `BASEmodel_D03` predicts a span about 11% wider. Avatar span = shoulder joint spacing + 2 × (upper arm +
   `ELBOW_FROM_CONTROLLER`); its shoulder spacing is BASEmodel's, not measured. Possible causes: arms too long
   on the avatar, or bent arms / shoulders forward in the T-pose. Check the T-pose video before fixing.
-- **Merged ragam 1 on `BASEmodel_D03`** (`BASEmodel_mocap_merged_ragam1_20261130.blend`):
+- **Merged ragam 1 on `BASEmodel_D03`, 3 Dec** (now `..._longarms.blend`; after the arm fix only the forearm
+  spread and wrist rows changed, see below):
 
 | Check | Ragam 1 | D01 (26 Nov) |
 |---|---|---|
@@ -578,28 +585,77 @@ tracker …01032 stayed on the whole time:
 - **Dr Khairi's feedback (7 Dec):** the proportions look off; the hands seem too long, so the arms look like
   they have more energy than the body. Likely cause: the attach script *aims* the arms instead of pulling the
   hands to the trackers, so arms that are too long make every gesture sweep wider.
-- **Arm fix, planned 7 Dec, to do on the desktop (needs `private/D03_bones.json`):**
-  1. Front video, T-pose of both *atas* takes: are the elbows straight and the shoulders back? If not, the
-     T-pose gap comes from the pose, not the lengths: re-measure the arms instead and skip the rest.
-  2. Scale factor from the T-pose span: **r = 0.87**. Multiply `upper_arm` and `forearm` in `D03_bones.json` by r.
-     Keep the old values in a `_note_arms_v1` key. The hand (wrist to fingertip) is about typical for D03's height:
-     leave it.
-  3. Rename `BASEmodel_D03.blend` → `BASEmodel_D03_longarms.blend`, and `BASEmodel_mocap_merged_ragam1_20261130.blend`
-     → `..._longarms.blend`. Copy `BASEmodel.blend` → `BASEmodel_D03.blend` and run `fit_avatar_to_dancer.py`;
-     its self-check must pass.
-  4. New mocap file from it, import (settings unchanged), attach with `ELBOW_FROM_CONTROLLER` = 0.30 × r ≈ 0.26.
-  5. Check: at the T-pose, the avatar's wrist span should be within about 3% of the trackers' (before: about
-     11% wider). The forearm spread and wrist figures in the table below shouldn't get worse.
-  6. Render old and new side by side at the same frames (e.g. 2100, 2800, 3500) next to the front video for
-     Dr Khairi.
-  - Risk: shoulder spacing is BASEmodel's. If the real shoulders are narrower, r over-shortens the arms.
-    Re-measuring D03 is still the proper fix.
-  - "Hands look too long" may also come from the un-animated, straight fingers (see Arms and hands).
+- **Arm fix, done 7 Dec on the desktop:**
+  - **Video check:** in the front video's T-pose the arms are straight. In the 3 Dec avatar at the same moment
+    (frame about 330), the right arm went up to head height with a bent elbow, and the left arm was straight
+    but raised.
+  - **Shorter arms:** `upper_arm` and `forearm` × **r = 0.87** in `D03_bones.json` (old values in
+    `_note_arms_v1`; hand left as it was). The fit was re-run on a fresh copy of `BASEmodel.blend` and its
+    self-check passed. `ELBOW_FROM_CONTROLLER` = 0.26.
+  - **Shorter arms alone weren't enough.** The T-pose span then matched, but the elbows still bent 22–39°.
+    Main cause: the forearm direction, learned from the "arms stretched furthest" frames, was 10–15° off.
+    Fix: learn it from the start T-pose (`ARM_CALIBRATE_FRAMES` = (280, 400)), then check it on the **end**
+    T-pose, which wasn't used for learning.
+  - **`HIP_DROP` test:** 0.02 instead of 0.05 straightened the right arm but bent the left more, so it only
+    moved the error between the arms. Kept at 0.05. (Legs over-stretched: 0.0% at 0.05, 0.4% at 0.02.)
+  - **T-pose check** (median, left / right; start = frames 280–400, end = frames 4480–4700):
+
+| | 3 Dec (`_longarms`) | Shorter arms only | Shorter arms + T-pose forearm (now) |
+|---|---|---|---|
+| Elbow bend, end T-pose | 28° / 35° | 24° / 29° | **7° / 12°** |
+| Upper arm raised, end T-pose | −3° / 29° | −1° / 23° | 4° / 4° |
+| Elbow bend, start T-pose (used for learning, so not a test) | 25° / 47° | 22° / 39° | 1° / 1° |
+| Avatar span ÷ tracker span | 1.05–1.07 | 0.97 | 0.99–1.00 |
+
+  - Unchanged after the fix: legs 0% over-stretched, top of spine vs head 0.9 cm, wrists 12° median (90%
+    under 23°).
+  - Renders (front, old above new, frames 340, 4580, 2100, 2800, 3500) were made on 7 Dec in the session's
+    temporary folder. Re-render for Dr Khairi if they're gone.
+  - **Still open:**
+    - Shoulder spacing is BASEmodel's. If the real shoulders are narrower, r makes the arms too short.
+      Re-measuring D03 is still the proper fix.
+    - The hand wasn't shortened. It's an estimate, and next to the shorter forearm it's now relatively bigger.
+      Look at the hands next to the video. The straight, un-animated fingers may also make them look long.
+    - At the T-poses the avatar's chest is 4–5 cm off-centre compared with the wrist trackers (a merge
+      limitation), and its shoulders are 5 cm lower (`HIP_DROP`). So the arms still rise about 4–13°.
+- **My check of the new arms (8 Dec):** better, but during the dance the elbows sometimes still look crooked.
+  Next step: the video comparison below.
+
+### Video comparison (planned 8 Dec, not started)
+
+- **Files** (`Video Zapin/`, git-ignored): `Tangan` = *atas* (arms), `Kaki` = *bawah* (legs), `Kepala` =
+  *kepala* (head). Each one has `(Front).MP4` (3840×2160) and `(Side).MOV` (1920×1080), both 59.94 fps.
+  Each file holds both ragam (Tangan: front 6.7 min, side 7.1 min).
+- **Blender can read them; no ffmpeg needed.** Tested 8 Dec: a temporary scene with a sequencer movie strip
+  and `render.render(write_still=True)` saves one frame in about 0.2 s. `movieclips.load` gives the frame
+  count, fps and size.
+- **Privacy, to settle first:** every frame Claude looks at goes to Anthropic's servers, and the dancer's face
+  shows. Check that the ethics approval and D03's consent cover this. If not, I pick the problem moments and
+  describe them, and Claude works from the frame numbers.
+- **Plan (ragam 1 first):**
+  1. Compare the arms with the **Tangan** videos (the avatar's arms come from that take), the legs with
+     **Kaki**. The torso in the avatar comes from Kaki and Kepala, so it can differ from the Tangan video.
+  2. Sync: find the 3 claps in the Tangan video's sound (Blender's `aud` module can read the audio) and in
+     the *atas* wrist-tracker data. Map *atas* time to the avatar's frames through `merge_takes.py`'s time
+     warp (up to about 1 s, so it can't be skipped for fast gestures). The script doesn't save the warp yet: it's
+     `maps["atas"](t)` (*bawah* time → *atas* time) in `merge_takes.py`, used where the output rows are
+     written.
+  3. Every 0.5–1 s of the dance (about 40–75 moments): video frame next to the avatar rendered from the same
+     side (front: ortho view along +Y; side: from the dancer's right).
+  4. List the wrong elbows and arms with frame numbers. Look for the pattern, and fix it in the attach
+     script, not frame by frame.
+- **Limits:** still images, not motion. From 2D video Claude can tell "clearly bent" from "straight", but not
+  5°. There's no elbow tracker: when the wrist bends, the estimated elbow moves. Some crooked elbows can only
+  be reduced (e.g. by limiting the elbow angle) and then go in the report as a limitation.
+
 - **Not done yet:**
-  - Compare ragam 1 with the front and side videos. Look at the forward lean around frame 2100 (if the dancer
-    was more upright, the hip tracker rocked: try `HIP_TILT` 0.5) and at the elbows.
+  - Video comparison (above). Show Dr Khairi the new arms next to the front video. Compare the side video
+    too: the forward lean around frame 2100 (if the dancer was more upright, the hip tracker rocked: try
+    `HIP_TILT` 0.5).
   - Bake ragam 1 (`BAKE = True` in a `_baked` copy) and export FBX.
-  - Ragam 2: same steps with `merged_ragam2_20261130.csv` and `CALIBRATE_WINDOW_S` (22.0, 24.0).
+  - Ragam 2: same steps with `merged_ragam2_20261130.csv` and `CALIBRATE_WINDOW_S` (22.0, 24.0). First find
+    its T-pose frames (wrist trackers about 1.35 m apart and still) for `ARM_CALIBRATE_FRAMES`, check in the
+    video that the arms were straight, and check the other T-pose afterwards.
 - **Limitation for the report:** the avatar combines three performances. The time warp lines up the timing,
   but differences in the movement itself remain (the waist paths differ by 13–30 cm).
 
@@ -741,8 +797,9 @@ Options not chosen:
    fit and attach. Whether BASEmodel is also the *final* avatar for the app isn't recorded.
 9. Compare the 26 Nov avatar animation with phone video of the take, above all the elbows.
 10. **D03** (details under "D03 avatar and ragam 1"):
-    - **arm fix for Dr Khairi's proportion feedback (r = 0.87), on the desktop**
-    - compare ragam 1 with the front and side videos, then bake and export it
+    - arm fix done 7 Dec: show Dr Khairi; check the hands (not shortened)
+    - **next:** settle the video privacy question, then do the video comparison of ragam 1 (elbows sometimes
+      crooked), then bake and export it
     - attach, check and bake ragam 2
     - re-measure the hip joint, knee and hand, then re-run the fit
     - check the T-pose spread in the video

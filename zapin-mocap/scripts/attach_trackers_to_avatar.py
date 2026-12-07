@@ -71,9 +71,12 @@ HIP_TILT = 1.0                      # 1 = hips copy the hip tracker's full tilt;
                                     # upright and only turn. Lower it if the upper body rocks too much.
 HIP_DROP = 0.05                     # metres; lowers the hips a little so the knees have slack
                                     # (raise it by 0.02 at a time if legs are reported over-stretched)
-ELBOW_FROM_CONTROLLER = 0.30        # metres, elbow to middle of the controller grip (D01 measured 0.39; D02 0.33 estimated;
-                                    # D03 0.30 measured, to the tracker on the back of the hand;
+ELBOW_FROM_CONTROLLER = 0.26        # metres, elbow to middle of the controller grip (D01 measured 0.39; D02 0.33 estimated;
+                                    # D03 0.30 measured to the tracker on the back of the hand, x 0.87 arm fix of 7 Dec = 0.26;
                                     # 0.30 is a typical value if the dancer wasn't measured)
+ARM_CALIBRATE_FRAMES = (280, 400)   # (first, last) frame of a T-pose with STRAIGHT arms (check the video); the forearm
+                                    # direction is learned there. None = from the 15% of frames with the arms stretched
+                                    # furthest (D01). Merged ragam 1 (30 Nov): (280, 400); ragam 2: not checked yet
 BAKE = False                        # True = bake to keyframes and remove the constraints
 # =====================================================================
 
@@ -154,16 +157,21 @@ def attach_upper_body(arm, pb, quest, coll, scene):
     # Arms are aimed, not stretched to the controllers. The avatar's arm proportions differ from the
     # dancer's (BASEmodel's forearm is half its upper arm), so reaching for the controller's position bends
     # the elbow and wrist the wrong way. Instead the upper arm and forearm point the way the dancer's did.
-    # Forearm direction in the controller's axes: with the arm stretched out (top 15% of reach) the forearm
-    # lies along shoulder-to-controller, so average that direction as the controller saw it.
+    # Forearm direction in the controller's axes: with the arm stretched out (a straight-arm T-pose, or else the
+    # top 15% of reach) the forearm lies along shoulder-to-controller, so average that direction as the controller
+    # saw it. The T-pose is better: the top-15% frames also catch bent wrists and arms (D03: 22-39 deg elbow bend
+    # in a straight T-pose, vs 7-12 deg).
     seen = {"L": [], "R": []}           # (shoulder-to-controller distance, that direction in the controller's axes)
-    for _ in standing_frames(scene, quest["head"], 10):
+    tpose = ARM_CALIBRATE_FRAMES
+    frames = (scene.frame_set(f) for f in range(tpose[0], tpose[1] + 1, 5)) if tpose \
+        else standing_frames(scene, quest["head"], 10)
+    for _ in frames:
         for s in ("L", "R"):
             v = quest[s].matrix_world.translation - W @ pb[f"upper_arm_{s}"].head
             seen[s].append((v.length, quest[s].matrix_world.to_3x3().normalized().inverted() @ v.normalized()))
     scene.frame_set(cal_frame)
     for s in ("L", "R"):
-        far = sorted(seen[s], key=lambda x: x[0])[int(0.85 * len(seen[s])):]
+        far = seen[s] if tpose else sorted(seen[s], key=lambda x: x[0])[int(0.85 * len(seen[s])):]
         fwd = sum((u for _, u in far), Vector()).normalized()
         res[f"forearm_spread_{s}"] = sorted(math.degrees(u.angle(fwd)) for _, u in far)[len(far) // 2]
         el = new_empty(f"Target_Elbow_{s}", coll, 0.04)    # sets where the upper arm aims
@@ -367,7 +375,9 @@ def main():
         print(f"  Top of the spine vs where the headset puts it: median {ub['neck_err_median'] * 100:.1f} cm, "
               f"95% under {ub['neck_err_p95'] * 100:.1f} cm")
         print(f"  Forearm direction from the controller: varies by a median {ub['forearm_spread_L']:.0f} deg (left), "
-              f"{ub['forearm_spread_R']:.0f} deg (right) with the arm stretched out")
+              f"{ub['forearm_spread_R']:.0f} deg (right) "
+              + (f"over T-pose frames {ARM_CALIBRATE_FRAMES} (a held pose, so small)" if ARM_CALIBRATE_FRAMES
+                 else "with the arm stretched out"))
         print(f"  Wrists: hand turned from its rest angle on the forearm by a median {ub['wrist_median']:.0f} deg, "
               f"90% under {ub['wrist_p90']:.0f} deg")
 
