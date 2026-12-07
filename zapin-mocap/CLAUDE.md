@@ -2,7 +2,7 @@
 
 Context file for Claude Code. Started from a Claude chat (19 Oct to 2 Nov 2026) about setting up VIVE
 Ultimate Trackers, testing them, and getting the motion into Blender. Brought up to date with the November
-scripts and recordings. Last updated 3 Dec 2026 (on the desktop).
+scripts and recordings. Last updated 7 Dec 2026 (on the laptop).
 
 Companion file: `QUEST_ON_ZENBOOK.md` has the details of the Quest 3S setup through ALVR and the controller
 tests (11–13 Nov). Where the two files differ, this one is newer.
@@ -556,8 +556,11 @@ tracker …01032 stayed on the whole time:
     too low. So `BASEmodel_D03` uses typical proportions for the dancer's height (Winter, 2009) for the hip
     height, thigh and shin.
   - Re-measure the hip joint, knee and hand, then re-run the fit.
-- **Unexplained:** the T-pose distance between the wrist trackers is about 15% shorter than the tape lengths
-  predict. Possible causes: bent arms or wrists, or shoulders forward. Check the T-pose video.
+- **T-pose span vs the avatar (checked 7 Dec on the laptop):** the wrist-tracker span in all 4 T-poses (start
+  and end of ragam 1 and ragam 2 *atas*) agrees within 3 cm, with both wrists level (0.2–3.4 cm apart).
+  `BASEmodel_D03` predicts a span about 11% wider. Avatar span = shoulder joint spacing + 2 × (upper arm +
+  `ELBOW_FROM_CONTROLLER`); its shoulder spacing is BASEmodel's, not measured. Possible causes: arms too long
+  on the avatar, or bent arms / shoulders forward in the T-pose. Check the T-pose video before fixing.
 - **Merged ragam 1 on `BASEmodel_D03`** (`BASEmodel_mocap_merged_ragam1_20261130.blend`):
 
 | Check | Ragam 1 | D01 (26 Nov) |
@@ -572,6 +575,26 @@ tracker …01032 stayed on the whole time:
 - **Timeline** (60 fps): walk back about frames 420–540, still 600–1610 (calibrate frame 1549), dance about
   1620–3900, walk forward about 4000–4140.
 - **My check in Blender (3 Dec):** "apart from some imperfections, looks pretty good."
+- **Dr Khairi's feedback (7 Dec):** the proportions look off; the hands seem too long, so the arms look like
+  they have more energy than the body. Likely cause: the attach script *aims* the arms instead of pulling the
+  hands to the trackers, so arms that are too long make every gesture sweep wider.
+- **Arm fix, planned 7 Dec, to do on the desktop (needs `private/D03_bones.json`):**
+  1. Front video, T-pose of both *atas* takes: are the elbows straight and the shoulders back? If not, the
+     T-pose gap comes from the pose, not the lengths: re-measure the arms instead and skip the rest.
+  2. Scale factor from the T-pose span: **r = 0.87**. Multiply `upper_arm` and `forearm` in `D03_bones.json` by r.
+     Keep the old values in a `_note_arms_v1` key. The hand (wrist to fingertip) is about typical for D03's height:
+     leave it.
+  3. Rename `BASEmodel_D03.blend` → `BASEmodel_D03_longarms.blend`, and `BASEmodel_mocap_merged_ragam1_20261130.blend`
+     → `..._longarms.blend`. Copy `BASEmodel.blend` → `BASEmodel_D03.blend` and run `fit_avatar_to_dancer.py`;
+     its self-check must pass.
+  4. New mocap file from it, import (settings unchanged), attach with `ELBOW_FROM_CONTROLLER` = 0.30 × r ≈ 0.26.
+  5. Check: at the T-pose, the avatar's wrist span should be within about 3% of the trackers' (before: about
+     11% wider). The forearm spread and wrist figures in the table below shouldn't get worse.
+  6. Render old and new side by side at the same frames (e.g. 2100, 2800, 3500) next to the front video for
+     Dr Khairi.
+  - Risk: shoulder spacing is BASEmodel's. If the real shoulders are narrower, r over-shortens the arms.
+    Re-measuring D03 is still the proper fix.
+  - "Hands look too long" may also come from the un-animated, straight fingers (see Arms and hands).
 - **Not done yet:**
   - Compare ragam 1 with the front and side videos. Look at the forward lean around frame 2100 (if the dancer
     was more upright, the hip tracker rocked: try `HIP_TILT` 0.5) and at the elbows.
@@ -718,6 +741,7 @@ Options not chosen:
    fit and attach. Whether BASEmodel is also the *final* avatar for the app isn't recorded.
 9. Compare the 26 Nov avatar animation with phone video of the take, above all the elbows.
 10. **D03** (details under "D03 avatar and ragam 1"):
+    - **arm fix for Dr Khairi's proportion feedback (r = 0.87), on the desktop**
     - compare ragam 1 with the front and side videos, then bake and export it
     - attach, check and bake ragam 2
     - re-measure the hip joint, knee and hand, then re-run the fit
